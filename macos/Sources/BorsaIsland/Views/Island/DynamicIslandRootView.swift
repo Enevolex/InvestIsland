@@ -54,6 +54,7 @@ public struct DynamicIslandRootView: View {
             LiveAlertIslandView(
                 alert: alert,
                 metrics: metrics,
+                lang: appState.lang,
                 onInspect: {
                     appState.expandIsland(tab: .watchlist)
                     appState.openDetail(for: alert.symbol)
@@ -68,6 +69,7 @@ public struct DynamicIslandRootView: View {
             LiveNewsIslandView(
                 news: news,
                 metrics: metrics,
+                lang: appState.lang,
                 onOpenArticle: {
                     appState.openNewsLink(news)
                     appState.dismissLiveBanner()

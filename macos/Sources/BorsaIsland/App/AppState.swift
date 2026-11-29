@@ -37,12 +37,14 @@ public enum IslandTab: String, CaseIterable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .portfolio: return "Portföy"
-        case .watchlist: return "Takip"
-        case .news: return "Haberler"
-        case .alerts: return "Alarmlar"
+        case .portfolio: return lang.text("Portföy", "Portfolio")
+        case .watchlist: return lang.text("Takip", "Watchlist")
+        case .news: return lang.text("Haberler", "News")
+        case .alerts: return lang.text("Alarmlar", "Alerts")
         }
     }
 
@@ -64,12 +66,14 @@ public enum ManagementSection: String, CaseIterable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .portfolio: return "Portföy"
-        case .markets: return "Piyasalar & Takip"
-        case .alerts: return "Alarmlar"
-        case .settings: return "Ada & Haber Ayarları"
+        case .portfolio: return lang.text("Portföy", "Portfolio")
+        case .markets: return lang.text("Piyasalar & Takip", "Markets & Watchlist")
+        case .alerts: return lang.text("Alarmlar", "Alerts")
+        case .settings: return lang.text("Ada & Haber Ayarları", "Island & News Settings")
         }
     }
 
@@ -187,19 +191,24 @@ public final class AppState: ObservableObject {
 
     // MARK: - Computed Properties
 
+    public var lang: ResolvedLanguage {
+        settings.language.resolved
+    }
+
+    public func t(_ tr: String, _ en: String) -> String {
+        lang.text(tr, en)
+    }
+
     public var isUsingDelayedData: Bool {
         guard !settings.simulationMode else { return false }
         return settings.dataProvider == .yahooFree || settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var dataProviderStatusText: String {
-        if settings.simulationMode {
-            return "DEMO"
-        }
         if isUsingDelayedData {
-            return "~15dk Gecikmeli"
+            return lang.text("~15dk Gecikmeli", "~15m Delayed")
         }
-        return settings.dataProvider.shortBadge
+        return settings.dataProvider.shortBadge(in: lang)
     }
 
     public func toggleNewsSource(_ source: NewsSource) {

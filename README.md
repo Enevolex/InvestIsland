@@ -1,5 +1,9 @@
 <div align="center">
 
+<p>
+  <strong>🇹🇷 Türkçe</strong> &nbsp;|&nbsp; <a href="README.en.md">🇬🇧 English</a>
+</p>
+
 <br />
 
 <img src="assets/InvestIslandLogo.png" alt="InvestIsland Logo" width="112" height="112" />
@@ -12,7 +16,13 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-1D1D1F?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
   <img src="https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-0A84FF?style=flat-square" alt="SwiftUI + AppKit" />
-  <img src="https://img.shields.io/badge/Piyasalar-BIST%20%C2%B7%20ABD%20%C2%B7%20Kripto%20%C2%B7%20Alt%C4%B1n-188C4B?style=flat-square" alt="Piyasalar" />
+  <img src="https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e%20%2F%20English-188C4B?style=flat-square" alt="Turkish & English" />
+</p>
+
+<p>
+  <a href="https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg">
+    <img src="https://img.shields.io/badge/macOS%20Kurulum%20Dosyas%C4%B1n%C4%B1%20%C4%B0ndir-(.dmg)-1D1D1F?style=for-the-badge&logo=apple&logoColor=white" alt="InvestIsland DMG İndir" />
+  </a>
 </p>
 
 <br />
@@ -25,7 +35,7 @@
 
 ## Dinamik Ada Modları
 
-İlk açılışta açılan **Kurulum Sihirbazı** (veya menü çubuğundan `⌘M`) ile Dinamik Ada'da ne görmek istediğini tek tıkla seçebilir, çentiğin uzunluğunu (`-40 pt` – `+220 pt`) canlı önizlemeyle ayarlayabilirsin.
+İlk açılışta açılan **Kurulum Sihirbazı** (veya menü çubuğundan `⌘M`) ile Dinamik Ada'da ne görmek istediğini tek tıkla seçebilir, uygulama dilini (**Türkçe / English**) ve çentiğin uzunluğunu (`-40 pt` – `+220 pt`) canlı önizlemeyle ayarlayabilirsin.
 
 <div align="center">
   <img src="docs/modes-preview.svg" alt="InvestIsland Mod Önizlemeleri" width="100%" />
@@ -86,11 +96,10 @@
 
 ### 1. Hazır DMG Kurulum Dosyası (Önerilen)
 
-GitHub **Releases** sayfasından `InvestIsland-Installer.dmg` dosyasını indir, aç ve **InvestIsland** uygulamasını `Applications` klasörüne sürükle.
+- 👉 **[InvestIsland-Installer.dmg İndir (Son Sürüm)](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg)**
+- Tüm sürümler: [GitHub Releases](https://github.com/Enevolex/InvestIsland/releases/latest)
 
-<div align="center">
-  <img src="assets/dmg_background.png" alt="InvestIsland Apple Minimalist DMG Kurulum Ekranı" width="72%" />
-</div>
+İndirdiğin `.dmg` dosyasını açıp **InvestIsland** uygulamasını `Applications` klasörüne sürüklemen yeterli.
 
 ### 2. Kaynak Koddan Derleme
 
@@ -120,7 +129,7 @@ swift run --package-path macos BorsaIslandSelfTest
 ```text
 ├── assets/          # Uygulama logosu, AppIcon.icns ve DMG kurulum tasarımı
 ├── docs/            # README animasyonlu SVG ve arayüz önizlemeleri
-├── macos/           # Native macOS uygulaması (SwiftUI + AppKit)
+├── macos/           # Native macOS uygulaması (SwiftUI + AppKit · TR/EN)
 │   └── Sources/
 │       ├── BorsaIslandCore/       # Saf Swift veri modelleri, API, RSS, portföy & alarm motoru
 │       ├── BorsaIsland/           # Dynamic Island NSPanel, SwiftUI arayüzü ve Sihirbaz

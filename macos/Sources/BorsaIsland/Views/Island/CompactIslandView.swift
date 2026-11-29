@@ -184,7 +184,7 @@ public struct CompactIslandView: View {
                         .foregroundColor(color)
                         .lineLimit(1)
                 } else {
-                    Text("Yükleniyor...")
+                    Text(appState.t("Yükleniyor...", "Loading..."))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundColor(IslandPalette.subtleText)
                 }

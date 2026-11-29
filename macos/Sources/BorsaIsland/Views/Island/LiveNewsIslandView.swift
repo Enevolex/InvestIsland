@@ -4,6 +4,7 @@ import SwiftUI
 public struct LiveNewsIslandView: View {
     let news: MarketNewsItem
     let metrics: IslandMetrics
+    let lang: ResolvedLanguage
     let onOpenArticle: () -> Void
     let onInspectFeed: () -> Void
     let onDismiss: () -> Void
@@ -28,7 +29,7 @@ public struct LiveNewsIslandView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text("ÖNEMLİ HABER")
+                        Text(lang.text("ÖNEMLİ HABER", "BREAKING NEWS"))
                             .font(.system(size: 9, weight: .black, design: .rounded))
                             .tracking(0.6)
                             .foregroundColor(.black)
@@ -64,10 +65,10 @@ public struct LiveNewsIslandView: View {
                             .foregroundColor(IslandPalette.accent)
                     }
                     .buttonStyle(.plain)
-                    .help("Haberi Tarayıcıda Aç")
+                    .help(lang.text("Haberi Tarayıcıda Aç", "Open Article in Browser"))
 
                     Button(action: onDismiss) {
-                        Text("Kapat")
+                        Text(lang.text("Kapat", "Dismiss"))
                             .font(.system(size: 9.5, weight: .semibold))
                             .foregroundColor(.white.opacity(0.55))
                     }

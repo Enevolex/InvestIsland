@@ -8,21 +8,24 @@ public enum MarketCategory: String, Codable, CaseIterable, Identifiable, Sendabl
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+    public var shortTitle: String { shortTitle(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
         case .bist: return "BIST"
-        case .us: return "ABD"
-        case .crypto: return "Kripto"
-        case .forexCommodity: return "Döviz & Emtia"
+        case .us: return lang.text("ABD", "US")
+        case .crypto: return lang.text("Kripto", "Crypto")
+        case .forexCommodity: return lang.text("Döviz & Emtia", "FX & Commodities")
         }
     }
 
-    public var shortTitle: String {
+    public func shortTitle(in lang: ResolvedLanguage) -> String {
         switch self {
         case .bist: return "BIST"
-        case .us: return "ABD"
-        case .crypto: return "Kripto"
-        case .forexCommodity: return "Döviz"
+        case .us: return lang.text("ABD", "US")
+        case .crypto: return lang.text("Kripto", "Crypto")
+        case .forexCommodity: return lang.text("Döviz", "FX")
         }
     }
 
@@ -213,13 +216,15 @@ public enum AlertCondition: String, Codable, CaseIterable, Identifiable, Sendabl
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .priceAbove: return "Fiyat Üstüne Çıkarsa (≥)"
-        case .priceBelow: return "Fiyat Altına Düşerse (≤)"
-        case .percentMoveUp: return "Günlük Yükseliş (+%)"
-        case .percentMoveDown: return "Günlük Düşüş (-%)"
-        case .percentMoveEither: return "Sert Hareket (±%)"
+        case .priceAbove: return lang.text("Fiyat Üstüne Çıkarsa (≥)", "Price Above (≥)")
+        case .priceBelow: return lang.text("Fiyat Altına Düşerse (≤)", "Price Below (≤)")
+        case .percentMoveUp: return lang.text("Günlük Yükseliş (+%)", "Daily Gain (+%)")
+        case .percentMoveDown: return lang.text("Günlük Düşüş (-%)", "Daily Drop (-%)")
+        case .percentMoveEither: return lang.text("Sert Hareket (±%)", "Sharp Move (±%)")
         }
     }
 
@@ -348,10 +353,12 @@ public enum NewsScope: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .myAssets: return "Sadece Portföy & Takip Listem"
-        case .allMarkets: return "Tüm Piyasalar & Genel Ekonomi"
+        case .myAssets: return lang.text("Sadece Portföy & Takip Listem", "My Portfolio & Watchlist Only")
+        case .allMarkets: return lang.text("Tüm Piyasalar & Genel Ekonomi", "All Markets & Global Economy")
         }
     }
 }
@@ -375,13 +382,15 @@ public enum NewsSource: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    public var subtitle: String {
+    public var subtitle: String { subtitle(in: .turkish) }
+
+    public func subtitle(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .bloombergHT: return "Türkçe BIST, TCMB, döviz & ekonomi son dakika"
-        case .investingTR: return "Türkçe borsa, hisse, altın & küresel piyasalar"
-        case .yahooFinance: return "Takip ettiğin sembollere özel küresel haberler"
-        case .cnbc: return "ABD borsaları, Fed ve Wall Street akışı"
-        case .coindesk: return "Bitcoin, Ethereum ve kripto para haberleri"
+        case .bloombergHT: return lang.text("Türkçe BIST, TCMB, döviz & ekonomi son dakika", "Turkish BIST, central bank, FX & economy news")
+        case .investingTR: return lang.text("Türkçe borsa, hisse, altın & küresel piyasalar", "Turkish markets, equities, gold & global news")
+        case .yahooFinance: return lang.text("Takip ettiğin sembollere özel küresel haberler", "Symbol-specific global market headlines")
+        case .cnbc: return lang.text("ABD borsaları, Fed ve Wall Street akışı", "US stocks, Fed & Wall Street feed")
+        case .coindesk: return lang.text("Bitcoin, Ethereum ve kripto para haberleri", "Bitcoin, Ethereum & crypto market news")
         }
     }
 
@@ -406,21 +415,25 @@ public enum MarketDataProvider: String, Codable, CaseIterable, Identifiable, Sen
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+    public var shortBadge: String { shortBadge(in: .turkish) }
+    public var helpDescription: String { helpDescription(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .yahooFree: return "Yahoo Finance (Ücretsiz · ~15 dk Gecikmeli)"
-        case .twelveData: return "Twelve Data (API Key · Gerçek Zamanlı)"
-        case .finnhub: return "Finnhub (API Key · Gerçek Zamanlı)"
-        case .alphaVantage: return "Alpha Vantage (API Key · Canlı)"
+        case .yahooFree: return lang.text("Yahoo Finance (Ücretsiz · ~15 dk Gecikmeli)", "Yahoo Finance (Free · ~15m Delayed)")
+        case .twelveData: return lang.text("Twelve Data (API Key · Gerçek Zamanlı)", "Twelve Data (API Key · Real-Time)")
+        case .finnhub: return lang.text("Finnhub (API Key · Gerçek Zamanlı)", "Finnhub (API Key · Real-Time)")
+        case .alphaVantage: return lang.text("Alpha Vantage (API Key · Canlı)", "Alpha Vantage (API Key · Live)")
         }
     }
 
-    public var shortBadge: String {
+    public func shortBadge(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .yahooFree: return "Gecikmeli (~15dk)"
-        case .twelveData: return "Twelve Data · Canlı"
-        case .finnhub: return "Finnhub · Canlı"
-        case .alphaVantage: return "Alpha Vantage · Canlı"
+        case .yahooFree: return lang.text("Gecikmeli (~15dk)", "Delayed (~15m)")
+        case .twelveData: return lang.text("Twelve Data · Canlı", "Twelve Data · Live")
+        case .finnhub: return lang.text("Finnhub · Canlı", "Finnhub · Live")
+        case .alphaVantage: return lang.text("Alpha Vantage · Canlı", "Alpha Vantage · Live")
         }
     }
 
@@ -428,16 +441,28 @@ public enum MarketDataProvider: String, Codable, CaseIterable, Identifiable, Sen
         self != .yahooFree
     }
 
-    public var helpDescription: String {
+    public func helpDescription(in lang: ResolvedLanguage) -> String {
         switch self {
         case .yahooFree:
-            return "API anahtarı gerektirmez. BIST, ABD, Kripto ve Altın/Döviz destekler ancak bazı borsalarda 15 dk gecikmeli olabilir."
+            return lang.text(
+                "API anahtarı gerektirmez. BIST, ABD, Kripto ve Altın/Döviz destekler ancak bazı borsalarda 15 dk gecikmeli olabilir.",
+                "No API key required. Supports BIST, US, Crypto, Gold & FX, but quotes on some exchanges may be delayed by ~15 minutes."
+            )
         case .twelveData:
-            return "twelvedata.com üzerinden alacağın API key ile BIST, ABD, Döviz ve Kripto için gecikmesiz canlı veri sağlar (desteklenmeyen sembollerde otomatik Yahoo yedeği)."
+            return lang.text(
+                "twelvedata.com üzerinden alacağın API key ile BIST, ABD, Döviz ve Kripto için gecikmesiz canlı veri sağlar (desteklenmeyen sembollerde otomatik Yahoo yedeği).",
+                "Provides real-time BIST, US, FX & Crypto quotes using your twelvedata.com API key (automatic Yahoo fallback for unsupported symbols)."
+            )
         case .finnhub:
-            return "finnhub.io üzerinden alacağın API key ile ABD hisseleri ve Kripto için anlık canlı fiyat sağlar (BIST için otomatik Yahoo yedeği)."
+            return lang.text(
+                "finnhub.io üzerinden alacağın API key ile ABD hisseleri ve Kripto için anlık canlı fiyat sağlar (BIST için otomatik Yahoo yedeği).",
+                "Provides real-time US equities & Crypto quotes using your finnhub.io API key (automatic Yahoo fallback for BIST)."
+            )
         case .alphaVantage:
-            return "alphavantage.co üzerinden alacağın API key ile küresel hisse fiyatlarını çeker (desteklenmeyenlerde otomatik Yahoo yedeği)."
+            return lang.text(
+                "alphavantage.co üzerinden alacağın API key ile küresel hisse fiyatlarını çeker (desteklenmeyenlerde otomatik Yahoo yedeği).",
+                "Fetches global stock quotes using your alphavantage.co API key (automatic Yahoo fallback for unsupported symbols)."
+            )
         }
     }
 
@@ -462,23 +487,26 @@ public enum CompactDisplayMode: String, Codable, CaseIterable, Identifiable, Sen
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+    public var subtitle: String { subtitle(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .portfolioSummary: return "Portföy Takip Modu"
-        case .watchlist: return "Takip Listesi Modu"
-        case .popularMarkets: return "Genel Popüler Hisseler"
-        case .pinnedAsset: return "Sabitlenen Tek Varlık"
-        case .minimal: return "Minimal (Hover'da Aç)"
+        case .portfolioSummary: return lang.text("Portföy Takip Modu", "Portfolio Mode")
+        case .watchlist: return lang.text("Takip Listesi Modu", "Watchlist Mode")
+        case .popularMarkets: return lang.text("Genel Popüler Hisseler", "Popular Markets")
+        case .pinnedAsset: return lang.text("Sabitlenen Tek Varlık", "Pinned Asset")
+        case .minimal: return lang.text("Minimal (Hover'da Aç)", "Minimal (Hover to Open)")
         }
     }
 
-    public var subtitle: String {
+    public func subtitle(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .portfolioSummary: return "Toplam portföy değerin ve günlük kâr/zarar yüzdesi"
-        case .watchlist: return "Takip listendeki hisseleri seçtiğin animasyonla gösterir"
-        case .popularMarkets: return "BIST, ABD, Kripto ve Altın/Döviz popüler varlıkları"
-        case .pinnedAsset: return "Ada'ya sabitlediğin tek bir hisse/kripto/kur"
-        case .minimal: return "Sade kapalı görünüm, imleç gelince genişler"
+        case .portfolioSummary: return lang.text("Toplam portföy değerin ve günlük kâr/zarar yüzdesi", "Your total portfolio value and daily P&L percentage")
+        case .watchlist: return lang.text("Takip listendeki hisseleri seçtiğin animasyonla gösterir", "Displays your watchlist with your chosen transition")
+        case .popularMarkets: return lang.text("BIST, ABD, Kripto ve Altın/Döviz popüler varlıkları", "Trending stocks, crypto, gold & FX across global markets")
+        case .pinnedAsset: return lang.text("Ada'ya sabitlediğin tek bir hisse/kripto/kur", "A single favorite stock, crypto or currency pinned to the island")
+        case .minimal: return lang.text("Sade kapalı görünüm, imleç gelince genişler", "Subtle collapsed look that expands on hover")
         }
     }
 
@@ -516,27 +544,31 @@ public enum ListTransitionStyle: String, Codable, CaseIterable, Identifiable, Se
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+    public var shortTitle: String { shortTitle(in: .turkish) }
+    public var subtitle: String { subtitle(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .fade: return "Teker Teker (Fade Geçiş)"
-        case .marquee: return "Kayan Ekran (Marquee)"
-        case .topMover: return "Sadece En Yüksek Değişim"
+        case .fade: return lang.text("Teker Teker (Fade Geçiş)", "One-by-One (Fade)")
+        case .marquee: return lang.text("Kayan Ekran (Marquee)", "Scrolling Ticker (Marquee)")
+        case .topMover: return lang.text("Sadece En Yüksek Değişim", "Top Mover Only")
         }
     }
 
-    public var shortTitle: String {
+    public func shortTitle(in lang: ResolvedLanguage) -> String {
         switch self {
         case .fade: return "Fade"
-        case .marquee: return "Kayan Bant"
-        case .topMover: return "En Çok Hareket"
+        case .marquee: return lang.text("Kayan Bant", "Marquee")
+        case .topMover: return lang.text("En Çok Hareket", "Top Mover")
         }
     }
 
-    public var subtitle: String {
+    public func subtitle(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .fade: return "Listedeki tüm varlıklar sırayla yumuşak solma efektiyle döner"
-        case .marquee: return "Borsa ekranı gibi yatayda kesintisiz kayan şerit"
-        case .topMover: return "Listedeki en yüksek yüzde değişime sahip varlık öne çıkar"
+        case .fade: return lang.text("Listedeki tüm varlıklar sırayla yumuşak solma efektiyle döner", "Cycles through every asset with a smooth cross-fade")
+        case .marquee: return lang.text("Borsa ekranı gibi yatayda kesintisiz kayan şerit", "Continuous horizontal stock ticker across both sides of the notch")
+        case .topMover: return lang.text("Listedeki en yüksek yüzde değişime sahip varlık öne çıkar", "Highlights the single asset with the largest percentage move")
         }
     }
 
@@ -556,11 +588,13 @@ public enum TopMoverDirection: String, Codable, CaseIterable, Identifiable, Send
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .biggestMove: return "En Sert Hareket (±%)"
-        case .topGainer: return "En Çok Yükselen (+%)"
-        case .topLoser: return "En Çok Düşen (-%)"
+        case .biggestMove: return lang.text("En Sert Hareket (±%)", "Biggest Move (±%)")
+        case .topGainer: return lang.text("En Çok Yükselen (+%)", "Top Gainer (+%)")
+        case .topLoser: return lang.text("En Çok Düşen (-%)", "Top Loser (-%)")
         }
     }
 }
@@ -572,11 +606,13 @@ public enum IslandDisplayStyle: String, Codable, CaseIterable, Identifiable, Sen
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var title: String { title(in: .turkish) }
+
+    public func title(in lang: ResolvedLanguage) -> String {
         switch self {
-        case .auto: return "Otomatik (Çentik Algıla)"
-        case .notch: return "Çentik Modu (Notch)"
-        case .floatingPill: return "Yüzen Hap (Floating Pill)"
+        case .auto: return lang.text("Otomatik (Çentik Algıla)", "Automatic (Detect Notch)")
+        case .notch: return lang.text("Çentik Modu (Notch)", "Notch Mode")
+        case .floatingPill: return lang.text("Yüzen Hap (Floating Pill)", "Floating Pill")
         }
     }
 }
@@ -606,6 +642,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var isIslandVisible: Bool
     public var pinnedSymbol: String?
     public var hasCompletedOnboarding: Bool
+    public var language: AppLanguage
 
     public init(
         compactMode: CompactDisplayMode = .portfolioSummary,
@@ -631,7 +668,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         preferredScreenName: String? = nil,
         isIslandVisible: Bool = true,
         pinnedSymbol: String? = "THYAO.IS",
-        hasCompletedOnboarding: Bool = false
+        hasCompletedOnboarding: Bool = false,
+        language: AppLanguage = .system
     ) {
         self.compactMode = compactMode
         self.listTransitionStyle = listTransitionStyle
@@ -657,6 +695,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.isIslandVisible = isIslandVisible
         self.pinnedSymbol = pinnedSymbol
         self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.language = language
     }
 
     public init(from decoder: Decoder) throws {
@@ -686,6 +725,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         isIslandVisible = try c.decodeIfPresent(Bool.self, forKey: .isIslandVisible) ?? defaults.isIslandVisible
         pinnedSymbol = try c.decodeIfPresent(String.self, forKey: .pinnedSymbol) ?? defaults.pinnedSymbol
         hasCompletedOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? defaults.hasCompletedOnboarding
+        language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? defaults.language
     }
 }
 

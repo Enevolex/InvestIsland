@@ -4,6 +4,7 @@ import SwiftUI
 public struct LiveAlertIslandView: View {
     let alert: TriggeredAlert
     let metrics: IslandMetrics
+    let lang: ResolvedLanguage
     let onInspect: () -> Void
     let onDismiss: () -> Void
 
@@ -60,7 +61,7 @@ public struct LiveAlertIslandView: View {
                         .foregroundColor(.white)
 
                     Button(action: onDismiss) {
-                        Text("Kapat")
+                        Text(lang.text("Kapat", "Dismiss"))
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(.white.opacity(0.55))
                     }

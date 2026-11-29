@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "InvestIsland — Kurulum & Mod Seçimi"
+        window.title = appState.t("InvestIsland — Kurulum & Mod Seçimi", "InvestIsland — Setup & Display Mode")
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self
@@ -87,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "InvestIsland — Portföy & Ayarlar"
+        window.title = appState.t("InvestIsland — Portföy & Ayarlar", "InvestIsland — Portfolio & Settings")
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self
