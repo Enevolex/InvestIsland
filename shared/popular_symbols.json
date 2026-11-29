@@ -1,0 +1,219 @@
+[
+  {
+    "symbol": "THYAO.IS",
+    "displaySymbol": "THYAO",
+    "name": "Türk Hava Yolları",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "ASELS.IS",
+    "displaySymbol": "ASELS",
+    "name": "Aselsan",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "GARAN.IS",
+    "displaySymbol": "GARAN",
+    "name": "Garanti BBVA",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "BIMAS.IS",
+    "displaySymbol": "BIMAS",
+    "name": "BİM Mağazalar",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "KCHOL.IS",
+    "displaySymbol": "KCHOL",
+    "name": "Koç Holding",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "TUPRS.IS",
+    "displaySymbol": "TUPRS",
+    "name": "Tüpraş",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "SISE.IS",
+    "displaySymbol": "SISE",
+    "name": "Şişecam",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "EREGL.IS",
+    "displaySymbol": "EREGL",
+    "name": "Erdemir",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "AKBNK.IS",
+    "displaySymbol": "AKBNK",
+    "name": "Akbank",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "FROTO.IS",
+    "displaySymbol": "FROTO",
+    "name": "Ford Otosan",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "XU100.IS",
+    "displaySymbol": "BIST100",
+    "name": "BIST 100 Endeksi",
+    "category": "bist",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "AAPL",
+    "displaySymbol": "AAPL",
+    "name": "Apple Inc.",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "NVDA",
+    "displaySymbol": "NVDA",
+    "name": "NVIDIA Corp.",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "MSFT",
+    "displaySymbol": "MSFT",
+    "name": "Microsoft Corp.",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "TSLA",
+    "displaySymbol": "TSLA",
+    "name": "Tesla Inc.",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "AMZN",
+    "displaySymbol": "AMZN",
+    "name": "Amazon.com Inc.",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "GOOGL",
+    "displaySymbol": "GOOGL",
+    "name": "Alphabet Inc.",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "META",
+    "displaySymbol": "META",
+    "name": "Meta Platforms",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "^GSPC",
+    "displaySymbol": "S&P 500",
+    "name": "S&P 500 Endeksi",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "^IXIC",
+    "displaySymbol": "NASDAQ",
+    "name": "NASDAQ Composite",
+    "category": "us",
+    "currency": "USD"
+  },
+  {
+    "symbol": "BTC-USD",
+    "displaySymbol": "BTC",
+    "name": "Bitcoin",
+    "category": "crypto",
+    "currency": "USD"
+  },
+  {
+    "symbol": "ETH-USD",
+    "displaySymbol": "ETH",
+    "name": "Ethereum",
+    "category": "crypto",
+    "currency": "USD"
+  },
+  {
+    "symbol": "SOL-USD",
+    "displaySymbol": "SOL",
+    "name": "Solana",
+    "category": "crypto",
+    "currency": "USD"
+  },
+  {
+    "symbol": "XRP-USD",
+    "displaySymbol": "XRP",
+    "name": "XRP",
+    "category": "crypto",
+    "currency": "USD"
+  },
+  {
+    "symbol": "AVAX-USD",
+    "displaySymbol": "AVAX",
+    "name": "Avalanche",
+    "category": "crypto",
+    "currency": "USD"
+  },
+  {
+    "symbol": "USDTRY=X",
+    "displaySymbol": "USD/TRY",
+    "name": "Amerikan Doları / TL",
+    "category": "forexCommodity",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "EURTRY=X",
+    "displaySymbol": "EUR/TRY",
+    "name": "Euro / TL",
+    "category": "forexCommodity",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "GRAM-ALTIN",
+    "displaySymbol": "GR.ALTIN",
+    "name": "Gram Altın (TL)",
+    "category": "forexCommodity",
+    "currency": "TRY"
+  },
+  {
+    "symbol": "GC=F",
+    "displaySymbol": "ONS ALTIN",
+    "name": "Altın Ons (USD)",
+    "category": "forexCommodity",
+    "currency": "USD"
+  },
+  {
+    "symbol": "SI=F",
+    "displaySymbol": "GÜMÜŞ",
+    "name": "Gümüş Ons (USD)",
+    "category": "forexCommodity",
+    "currency": "USD"
+  },
+  {
+    "symbol": "BZ=F",
+    "displaySymbol": "BRENT",
+    "name": "Brent Petrol (USD)",
+    "category": "forexCommodity",
+    "currency": "USD"
+  }
+]

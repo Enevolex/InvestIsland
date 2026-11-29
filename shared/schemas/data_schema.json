@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BorsaIsland Cross-Platform Data Contract",
+  "description": "Shared storage schema used by BorsaIsland macOS and future Windows clients.",
+  "type": "object",
+  "properties": {
+    "watchlist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["symbol", "displaySymbol", "name", "category", "currency"],
+        "properties": {
+          "symbol": { "type": "string" },
+          "displaySymbol": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "enum": ["bist", "us", "crypto", "forexCommodity"] },
+          "currency": { "enum": ["TRY", "USD", "EUR"] }
+        }
+      }
+    },
+    "portfolio": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "symbol", "displaySymbol", "name", "category", "quantity", "averageCost", "currency"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "symbol": { "type": "string" },
+          "displaySymbol": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "enum": ["bist", "us", "crypto", "forexCommodity"] },
+          "quantity": { "type": "number", "minimum": 0 },
+          "averageCost": { "type": "number", "minimum": 0 },
+          "currency": { "enum": ["TRY", "USD", "EUR"] },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "symbol", "displaySymbol", "condition", "threshold", "isEnabled"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "symbol": { "type": "string" },
+          "displaySymbol": { "type": "string" },
+          "condition": { "enum": ["priceAbove", "priceBelow", "percentMoveUp", "percentMoveDown", "percentMoveEither"] },
+          "threshold": { "type": "number" },
+          "isEnabled": { "type": "boolean" },
+          "lastTriggeredAt": { "type": "string", "format": "date-time" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}
