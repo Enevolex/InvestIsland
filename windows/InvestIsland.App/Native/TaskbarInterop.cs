@@ -99,23 +99,36 @@ public static class TaskbarInterop
         if (dockPosition == TaskbarDockPosition.TopCenter)
         {
             double left = (screenW - windowWidth) / 2.0;
-            return (Math.Max(8, left), 8.0, taskbarHeight);
+            // Flush to top edge (0 px) so the tiny notch tab & expanded Mac-style island hug the top bezel
+            return (Math.Max(0, left), 0.0, taskbarHeight);
         }
 
-        // Bottom-anchored over the Windows Taskbar (expands UPWARD cleanly out of taskbar!)
-        double bottomMargin = Math.Max(4.0, (taskbarHeight - 36.0) / 2.0);
-        double top = (taskbarTop + taskbarHeight) - windowHeight - bottomMargin;
+        // Bottom-anchored flush with the Windows Taskbar height (transparent native taskbar widget!)
+        double top = (taskbarTop + taskbarHeight) - windowHeight;
 
         if (dockPosition == TaskbarDockPosition.TaskbarLeft)
         {
-            return (12.0, top, taskbarHeight);
+            return (10.0, top, taskbarHeight);
         }
 
         // TaskbarRight: dock right next to the system tray & clock
-        double rightAnchoredLeft = trayLeft - windowWidth - 10.0;
-        if (rightAnchoredLeft < 12.0) rightAnchoredLeft = screenW - windowWidth - 220.0;
-        rightAnchoredLeft = Math.Clamp(rightAnchoredLeft, 12.0, Math.Max(12.0, screenW - windowWidth - 12.0));
+        double rightAnchoredLeft = trayLeft - windowWidth - 6.0;
+        if (rightAnchoredLeft < 10.0) rightAnchoredLeft = screenW - windowWidth - 220.0;
+        rightAnchoredLeft = Math.Clamp(rightAnchoredLeft, 10.0, Math.Max(10.0, screenW - windowWidth - 10.0));
         return (rightAnchoredLeft, top, taskbarHeight);
+    }
+
+    public static bool IsWindowsTaskbarLightTheme()
+    {
+        try
+        {
+            const string keyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+            using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: false);
+            var val = key?.GetValue("SystemUsesLightTheme");
+            if (val is int i) return i == 1;
+        }
+        catch { }
+        return false;
     }
 
     public static void SetLaunchAtStartup(bool enable)

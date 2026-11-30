@@ -14,49 +14,63 @@
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Grid x:Name="RootCanvas" Background="Transparent">
-        <!-- Main Dynamic Island Shell -->
+        <!-- Main Dynamic Island / Taskbar Shell -->
         <Border x:Name="IslandShell"
-                Background="#09090C"
-                BorderBrush="#26262E"
-                BorderThickness="1"
-                CornerRadius="18"
+                Background="#01000000"
+                BorderBrush="Transparent"
+                BorderThickness="0"
+                CornerRadius="8"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Bottom"
                 SnapsToDevicePixels="True"
                 MouseLeftButtonUp="IslandShell_MouseLeftButtonUp">
-            <Border.Effect>
-                <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="4" Opacity="0.45"/>
-            </Border.Effect>
 
             <Grid>
-                <!-- 1. COMPACT PILL VIEW -->
-                <Grid x:Name="CompactView" Visibility="Visible" Margin="14,0">
-                    <!-- Static / Fade / TopMover / Portfolio content -->
-                    <Grid x:Name="CompactStaticGrid" Visibility="Visible">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                <!-- 1A. TOP-CENTER ULTRA-TINY NOTCH TAB (Mac-style pull-down trigger) -->
+                <Grid x:Name="TopNotchTabView" Visibility="Collapsed" Background="#01000000">
+                    <Border x:Name="TopNotchTabVisual"
+                            Width="68"
+                            Height="8"
+                            Background="#000000"
+                            CornerRadius="0,0,7,7"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Top">
+                        <Border x:Name="TopNotchIndicator"
+                                Width="24"
+                                Height="2.5"
+                                CornerRadius="1.25"
+                                Background="#2ED67A"
+                                Opacity="0.88"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
 
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="CompactStatusDot" Width="7" Height="7" Fill="#2ED67A" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="CompactBadgeText" Text="" Foreground="#F5C23D" FontWeight="Bold" FontSize="10" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-                            <TextBlock x:Name="CompactLeftText" Text="InvestIsland" Foreground="White" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                <!-- 1B. WINDOWS TASKBAR TRANSPARENT 2-LINE COMPACT VIEW -->
+                <Grid x:Name="CompactView" Visibility="Visible" Margin="10,0">
+                    <!-- Static / Fade / TopMover / Portfolio: Symbol on Top, Change on Bottom -->
+                    <StackPanel x:Name="CompactStaticStack"
+                                Orientation="Vertical"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
+                                Visibility="Visible">
+                        <!-- Top line: Status dot + Symbol + Price -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="CompactBadgeText" Text="" Foreground="#F5C23D" FontWeight="Bold" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            <TextBlock x:Name="CompactTopPrimaryText" Text="InvestIsland" Foreground="White" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CompactTopPriceText" Text="" Foreground="#D0D0D8" FontWeight="Normal" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
-
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="CompactPriceText" Text="" Foreground="#E5E5EA" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                            <Border x:Name="CompactPercentBadge" Background="#222ED67A" CornerRadius="10" Padding="7,2" VerticalAlignment="Center">
-                                <TextBlock x:Name="CompactPercentText" Text="" Foreground="#2ED67A" FontWeight="Bold" FontSize="10.5"/>
-                            </Border>
+                        <!-- Bottom line: Colored arrow + % Change -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,1,0,0">
+                            <Ellipse x:Name="CompactStatusDot" Width="5.5" Height="5.5" Fill="#2ED67A" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CompactBottomChangeText" Text="" Foreground="#2ED67A" FontWeight="Bold" FontSize="10.5" VerticalAlignment="Center"/>
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
 
-                    <!-- Smooth Continuous Horizontal Marquee -->
-                    <Canvas x:Name="MarqueeCanvas" ClipToBounds="True" Visibility="Collapsed" Height="34" VerticalAlignment="Center">
-                        <StackPanel x:Name="MarqueeStrip1" Orientation="Horizontal" VerticalAlignment="Center" Height="34"/>
-                        <StackPanel x:Name="MarqueeStrip2" Orientation="Horizontal" VerticalAlignment="Center" Height="34"/>
+                    <!-- Smooth Continuous Horizontal 2-Line Marquee right on Transparent Taskbar -->
+                    <Canvas x:Name="MarqueeCanvas" ClipToBounds="True" Visibility="Collapsed" Height="40" VerticalAlignment="Center">
+                        <StackPanel x:Name="MarqueeStrip1" Orientation="Horizontal" VerticalAlignment="Center" Height="40"/>
+                        <StackPanel x:Name="MarqueeStrip2" Orientation="Horizontal" VerticalAlignment="Center" Height="40"/>
                     </Canvas>
                 </Grid>
 

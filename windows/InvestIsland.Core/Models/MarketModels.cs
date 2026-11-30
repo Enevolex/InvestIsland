@@ -235,7 +235,7 @@ public static class EnumDisplayExtensions
     {
         TaskbarDockPosition.TaskbarRight => lang.T("Görev Çubuğu — Sağ (Saat Yanı)", "Taskbar — Right (Near Clock)"),
         TaskbarDockPosition.TaskbarLeft => lang.T("Görev Çubuğu — Sol", "Taskbar — Left"),
-        TaskbarDockPosition.TopCenter => lang.T("Ekran Üst Orta (Yüzen Ada)", "Top Center (Floating Island)"),
+        TaskbarDockPosition.TopCenter => lang.T("Üst Orta Çentik Çıkıntısı (Mac Ada Modu)", "Top Center Notch Tab (Mac Island Style)"),
         _ => ""
     };
 
