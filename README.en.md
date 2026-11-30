@@ -10,18 +10,23 @@
 
 # InvestIsland
 
-**Native macOS Dynamic Island tracker for stocks, crypto, FX/commodities, breaking market news, and multi-currency portfolios.**
+**Native macOS Dynamic Island & Windows Taskbar tracker for stocks, crypto, FX/commodities, breaking news, and multi-currency portfolios.**
 
 <p>
   <img src="https://img.shields.io/badge/macOS-14%2B-1D1D1F?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+" />
-  <img src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
-  <img src="https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-0A84FF?style=flat-square" alt="SwiftUI + AppKit" />
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10/11" />
+  <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
+  <img src="https://img.shields.io/badge/Windows-.NET%208%20WPF-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8 WPF" />
   <img src="https://img.shields.io/badge/Language-English%20%2F%20T%C3%BCrk%C3%A7e-188C4B?style=flat-square" alt="English & Turkish" />
 </p>
 
 <p>
   <a href="https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg">
-    <img src="https://img.shields.io/badge/Download%20for%20macOS-(.dmg)-1D1D1F?style=for-the-badge&logo=apple&logoColor=white" alt="Download InvestIsland DMG" />
+    <img src="https://img.shields.io/badge/Download%20macOS-(.dmg)-1D1D1F?style=for-the-badge&logo=apple&logoColor=white" alt="Download macOS DMG" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Setup.exe">
+    <img src="https://img.shields.io/badge/Download%20Windows-(.exe)-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download Windows Setup" />
   </a>
 </p>
 
@@ -94,48 +99,42 @@ Breaking market headlines expand into a sleek Dynamic Island banner (toggleable 
 
 ## Installation
 
-### 1. Direct DMG Installer (Recommended)
+### 1. Direct Installers (Recommended)
 
-- 👉 **[Download InvestIsland-Installer.dmg (Latest Release)](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg)**
-- All releases: [GitHub Releases](https://github.com/Enevolex/InvestIsland/releases/latest)
-
-Open the `.dmg` file and drag **InvestIsland** into your `Applications` folder.
+- **macOS:** 👉 [Download InvestIsland-Installer.dmg](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg) *(open & drag into `Applications`)*
+- **Windows 10 / 11:** 👉 [Download InvestIsland-Setup.exe](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Setup.exe) *(docks seamlessly on Taskbar Right, Left, or Top Center)*
+- All releases & portable builds: [GitHub Releases](https://github.com/Enevolex/InvestIsland/releases/latest) & [GitHub Actions](https://github.com/Enevolex/InvestIsland/actions)
 
 ### 2. Build from Source
 
-Requirements: **macOS 14+** and **Swift 6** (Xcode or Apple Command Line Tools).
-
+**macOS (macOS 14+ & Swift 6):**
 ```bash
-# Build release binary and create dist/InvestIsland.app
 ./scripts/build_app.sh
-
-# Build Apple-minimalist dist/InvestIsland-Installer.dmg
 ./scripts/build_dmg.sh
-
-# Launch the app
 open "dist/InvestIsland.app"
 ```
 
-### Run Core Tests
-
-```bash
-swift run --package-path macos BorsaIslandSelfTest
+**Windows (Windows 10/11 & .NET 8 SDK):**
+```powershell
+dotnet test windows\InvestIsland.Core.Tests\InvestIsland.Core.Tests.csproj
+dotnet publish windows\InvestIsland.App\InvestIsland.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist\win-x64
 ```
 
 ---
 
-## Project Structure & Windows Roadmap
+## Project Structure
 
 ```text
-├── assets/          # App logo, AppIcon.icns, and DMG installer artwork
+├── assets/          # App logo, AppIcon.icns, AppIcon.ico, and DMG artwork
 ├── docs/            # Animated SVG previews and UI showcase assets
 ├── macos/           # Native macOS app (SwiftUI + AppKit · EN/TR)
-│   └── Sources/
-│       ├── BorsaIslandCore/       # Pure Swift models, API, RSS, portfolio & alert engines
-│       ├── BorsaIsland/           # Dynamic Island NSPanel, SwiftUI views & Setup Wizard
-│       └── BorsaIslandSelfTest/   # 48-assertion core test suite
-├── shared/          # Cross-platform JSON schemas & symbol catalog for future Windows client
-└── scripts/         # .app and .dmg packaging scripts
+├── windows/         # Native Windows Taskbar app (.NET 8 WPF + Win32 · EN/TR)
+│   ├── InvestIsland.Core/         # Pure C# models, API, RSS, portfolio & alert engines
+│   ├── InvestIsland.App/          # Taskbar Dynamic Island window, System Tray & Setup Wizard
+│   ├── InvestIsland.Core.Tests/   # xUnit core test suite
+│   └── installer/                 # Inno Setup script (InvestIsland-Setup.exe)
+├── shared/          # Shared JSON schemas & symbol catalog across macOS & Windows
+└── .github/workflows/             # Automated Windows build & installer CI/CD
 ```
 
-User data is persisted in standard JSON files (`portfolio.json`, `watchlist.json`, `alerts.json`, `settings.json`) under `~/Library/Application Support/InvestIsland/`, ready to share with the upcoming **Windows** client.
+User data is persisted in standard JSON files under `~/Library/Application Support/InvestIsland/` on macOS and `%APPDATA%\InvestIsland\` on Windows.
