@@ -25,8 +25,14 @@ public partial class SetupWizardWindow : Window
     private static readonly SolidColorBrush AccentBrush = new(Color.FromRgb(10, 132, 255));
     private static readonly SolidColorBrush GreenBrush = new(Color.FromRgb(24, 140, 75));
     private static readonly SolidColorBrush GoldBrush = new(Color.FromRgb(196, 132, 0));
-    private static readonly SolidColorBrush DarkText = new(Color.FromRgb(29, 29, 31));
-    private static readonly SolidColorBrush MutedText = new(Color.FromRgb(110, 110, 115));
+
+    private bool IsLight => _state.IsLightTheme;
+    private SolidColorBrush WindowBg => IsLight ? new SolidColorBrush(Color.FromRgb(245, 245, 247)) : new SolidColorBrush(Color.FromRgb(18, 18, 23));
+    private SolidColorBrush SurfaceBg => IsLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(27, 27, 35));
+    private SolidColorBrush SubtleBg => IsLight ? new SolidColorBrush(Color.FromRgb(242, 242, 247)) : new SolidColorBrush(Color.FromRgb(38, 38, 48));
+    private SolidColorBrush BorderCol => IsLight ? new SolidColorBrush(Color.FromRgb(226, 226, 232)) : new SolidColorBrush(Color.FromRgb(46, 46, 58));
+    private SolidColorBrush DarkText => IsLight ? new SolidColorBrush(Color.FromRgb(29, 29, 31)) : new SolidColorBrush(Color.FromRgb(244, 244, 248));
+    private SolidColorBrush MutedText => IsLight ? new SolidColorBrush(Color.FromRgb(110, 110, 115)) : new SolidColorBrush(Color.FromRgb(158, 158, 170));
 
     public SetupWizardWindow(AppState state)
     {
@@ -41,6 +47,21 @@ public partial class SetupWizardWindow : Window
     private void RebuildUI()
     {
         Title = T("InvestIsland — Kurulum & Mod Seçimi", "InvestIsland — Setup & Display Mode");
+        Background = WindowBg;
+        HeaderBorder.Background = SurfaceBg;
+        HeaderBorder.BorderBrush = BorderCol;
+        FooterBorder.Background = SurfaceBg;
+        FooterBorder.BorderBrush = BorderCol;
+        HeaderTitle.Foreground = DarkText;
+        HeaderSubtitle.Foreground = MutedText;
+        FooterHint.Foreground = MutedText;
+        FinishBtn.Background = IsLight ? new SolidColorBrush(Color.FromRgb(29, 29, 31)) : AccentBrush;
+
+        WizardThemeBtn.Content = IsLight ? "🌙" : "☀";
+        WizardThemeBtn.Background = SurfaceBg;
+        WizardThemeBtn.Foreground = DarkText;
+        WizardThemeBtn.BorderBrush = BorderCol;
+
         HeaderTitle.Text = T("InvestIsland Kurulumu", "InvestIsland Setup");
         HeaderSubtitle.Text = T(
             "Görev çubuğunda ne görmek istediğini, haber kaynaklarını ve veri sağlayıcını seç.",
@@ -49,12 +70,12 @@ public partial class SetupWizardWindow : Window
         FinishBtn.Content = T("InvestIsland'ı Başlat", "Launch InvestIsland");
 
         bool isTr = Lang == ResolvedLanguage.Turkish;
-        LangTrBtn.Background = isTr ? DarkText : Brushes.White;
+        LangTrBtn.Background = isTr ? AccentBrush : SurfaceBg;
         LangTrBtn.Foreground = isTr ? Brushes.White : DarkText;
-        LangTrBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(210, 210, 215));
-        LangEnBtn.Background = !isTr ? DarkText : Brushes.White;
+        LangTrBtn.BorderBrush = BorderCol;
+        LangEnBtn.Background = !isTr ? AccentBrush : SurfaceBg;
         LangEnBtn.Foreground = !isTr ? Brushes.White : DarkText;
-        LangEnBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(210, 210, 215));
+        LangEnBtn.BorderBrush = BorderCol;
 
         FooterHint.Text = (_state.Settings.CompactMode == CompactDisplayMode.PortfolioSummary && _state.Portfolio.Count == 0)
             ? T("Portföy modunda veri görebilmek için yukarıdan en az 1 varlık ekleyebilirsin.", "Add at least 1 position above to see live portfolio stats.")
@@ -119,8 +140,8 @@ public partial class SetupWizardWindow : Window
             Margin = new Thickness(0, 0, 10, 10),
             Padding = new Thickness(13),
             CornerRadius = new CornerRadius(11),
-            Background = selected ? new SolidColorBrush(Color.FromRgb(236, 244, 255)) : Brushes.White,
-            BorderBrush = selected ? AccentBrush : new SolidColorBrush(Color.FromRgb(226, 226, 232)),
+            Background = selected ? (IsLight ? new SolidColorBrush(Color.FromRgb(236, 244, 255)) : new SolidColorBrush(Color.FromArgb(44, 10, 132, 255))) : SurfaceBg,
+            BorderBrush = selected ? AccentBrush : BorderCol,
             BorderThickness = new Thickness(selected ? 1.8 : 1),
             Cursor = Cursors.Hand
         };
@@ -147,7 +168,7 @@ public partial class SetupWizardWindow : Window
         presets.Children.Add(new TextBlock { Text = T("Hızlı Seç: ", "Quick Pick: "), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = MutedText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         foreach (var item in PopularSymbols.CreateStarterWatchlist())
         {
-            var b = new Button { Content = item.DisplaySymbol, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 5, 4), Background = new SolidColorBrush(Color.FromRgb(242, 242, 247)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FontSize = 11 };
+            var b = new Button { Content = item.DisplaySymbol, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 5, 4), Background = SubtleBg, Foreground = DarkText, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FontSize = 11 };
             b.Click += (_, _) =>
             {
                 _posSymbol = item.Symbol;
@@ -220,7 +241,7 @@ public partial class SetupWizardWindow : Window
 
         foreach (var pos in _state.Portfolio)
         {
-            var row = new Border { Background = new SolidColorBrush(Color.FromRgb(245, 245, 248)), CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 5) };
+            var row = new Border { Background = SubtleBg, CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 5) };
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -251,8 +272,11 @@ public partial class SetupWizardWindow : Window
                 Content = style.Title(Lang),
                 Padding = new Thickness(12, 8, 12, 8),
                 Margin = new Thickness(0, 0, 8, 0),
-                Background = sel ? new SolidColorBrush(Color.FromRgb(255, 246, 224)) : new SolidColorBrush(Color.FromRgb(245, 245, 248)),
-                BorderBrush = sel ? GoldBrush : new SolidColorBrush(Color.FromRgb(220, 220, 226)),
+                Background = sel
+                    ? (IsLight ? new SolidColorBrush(Color.FromRgb(255, 246, 224)) : new SolidColorBrush(Color.FromArgb(48, 245, 180, 40)))
+                    : SubtleBg,
+                Foreground = DarkText,
+                BorderBrush = sel ? GoldBrush : BorderCol,
                 BorderThickness = new Thickness(sel ? 1.5 : 1),
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand
@@ -297,6 +321,7 @@ public partial class SetupWizardWindow : Window
         {
             Content = T("Önemli piyasa haberleri görev çubuğunda canlı bildirim olarak gelsin", "Show breaking market news banners above the Taskbar"),
             IsChecked = _state.Settings.NewsNotificationsEnabled,
+            Foreground = DarkText,
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 0, 0, 10)
         };
@@ -312,6 +337,7 @@ public partial class SetupWizardWindow : Window
             {
                 Content = src.Title(),
                 IsChecked = _state.Settings.EnabledNewsSources.Contains(src),
+                Foreground = DarkText,
                 Margin = new Thickness(0, 0, 14, 6)
             };
             cb.Click += (_, _) => _state.ToggleNewsSource(src);
@@ -322,7 +348,8 @@ public partial class SetupWizardWindow : Window
         var moveChk = new CheckBox
         {
             Content = T("Sert fiyat hareketlerinde otomatik uyarı (±3%)", "Auto-alert on sharp price moves (±3%)"),
-            IsChecked = _state.Settings.AutoMoveAlertPercent > 0
+            IsChecked = _state.Settings.AutoMoveAlertPercent > 0,
+            Foreground = DarkText
         };
         moveChk.Checked += (_, _) => { _state.Settings.AutoMoveAlertPercent = 3.0; _state.SaveSettings(); };
         moveChk.Unchecked += (_, _) => { _state.Settings.AutoMoveAlertPercent = 0.0; _state.SaveSettings(); };
@@ -339,7 +366,9 @@ public partial class SetupWizardWindow : Window
 
         var notice = new Border
         {
-            Background = new SolidColorBrush(_state.IsUsingDelayedData ? Color.FromRgb(255, 248, 230) : Color.FromRgb(234, 249, 240)),
+            Background = _state.IsUsingDelayedData
+                ? (IsLight ? new SolidColorBrush(Color.FromRgb(255, 248, 230)) : new SolidColorBrush(Color.FromArgb(42, 245, 180, 40)))
+                : (IsLight ? new SolidColorBrush(Color.FromRgb(234, 249, 240)) : new SolidColorBrush(Color.FromArgb(42, 46, 214, 122))),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10),
             Margin = new Thickness(0, 0, 0, 10)
@@ -389,7 +418,7 @@ public partial class SetupWizardWindow : Window
             Grid.SetColumn(keyBox, 0);
             keyRow.Children.Add(keyBox);
 
-            var testBtn = new Button { Content = T("Bağlantıyı Doğrula", "Verify Key"), Padding = new Thickness(12, 5, 12, 5), Cursor = Cursors.Hand };
+            var testBtn = new Button { Content = T("Bağlantıyı Doğrula", "Verify Key"), Padding = new Thickness(12, 5, 12, 5), Background = SubtleBg, Foreground = DarkText, BorderBrush = BorderCol, Cursor = Cursors.Hand };
             testBtn.Click += async (_, _) =>
             {
                 testBtn.IsEnabled = false;
@@ -464,7 +493,8 @@ public partial class SetupWizardWindow : Window
         var startupChk = new CheckBox
         {
             Content = T("Windows açıldığında otomatik başlat", "Launch automatically at Windows startup"),
-            IsChecked = _state.Settings.LaunchAtWindowsStartup
+            IsChecked = _state.Settings.LaunchAtWindowsStartup,
+            Foreground = DarkText
         };
         startupChk.Checked += (_, _) => { _state.Settings.LaunchAtWindowsStartup = true; _state.SaveSettings(); };
         startupChk.Unchecked += (_, _) => { _state.Settings.LaunchAtWindowsStartup = false; _state.SaveSettings(); };
@@ -474,23 +504,30 @@ public partial class SetupWizardWindow : Window
         return card;
     }
 
-    private static Border MakeCard() => new()
+    private Border MakeCard() => new()
     {
-        Background = Brushes.White,
-        BorderBrush = new SolidColorBrush(Color.FromRgb(228, 228, 234)),
+        Background = SurfaceBg,
+        BorderBrush = BorderCol,
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(12),
         Padding = new Thickness(14),
         Margin = new Thickness(0, 0, 0, 16)
     };
 
-    private static void AddLabeled(Grid grid, int col, string label, UIElement control)
+    private void AddLabeled(Grid grid, int col, string label, UIElement control)
     {
         var sp = new StackPanel();
         sp.Children.Add(new TextBlock { Text = label, FontSize = 10.5, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 3) });
         sp.Children.Add(control);
         Grid.SetColumn(sp, col);
         grid.Children.Add(sp);
+    }
+
+    private void WizardThemeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _state.Settings.Theme = IsLight ? AppTheme.Dark : AppTheme.Light;
+        _state.SaveSettings(relayout: true);
+        RebuildUI();
     }
 
     private void LangTrBtn_Click(object sender, RoutedEventArgs e)

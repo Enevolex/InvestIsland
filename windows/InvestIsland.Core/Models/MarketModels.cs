@@ -73,6 +73,14 @@ public enum TaskbarDockPosition
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
+public enum AppTheme
+{
+    System,
+    Dark,
+    Light
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum NewsScope
 {
     MyAssets,
@@ -236,6 +244,14 @@ public static class EnumDisplayExtensions
         TaskbarDockPosition.TaskbarRight => lang.T("Görev Çubuğu — Sağ (Saat Yanı)", "Taskbar — Right (Near Clock)"),
         TaskbarDockPosition.TaskbarLeft => lang.T("Görev Çubuğu — Sol", "Taskbar — Left"),
         TaskbarDockPosition.TopCenter => lang.T("Üst Orta Çentik Çıkıntısı (Mac Ada Modu)", "Top Center Notch Tab (Mac Island Style)"),
+        _ => ""
+    };
+
+    public static string Title(this AppTheme theme, ResolvedLanguage lang) => theme switch
+    {
+        AppTheme.System => lang.T("Otomatik (Windows Teması)", "Automatic (Windows Theme)"),
+        AppTheme.Dark => lang.T("Karanlık Mod", "Dark Mode"),
+        AppTheme.Light => lang.T("Aydınlık Mod", "Light Mode"),
         _ => ""
     };
 
@@ -445,4 +461,5 @@ public sealed class AppSettings
     public bool HasCompletedOnboarding { get; set; } = false;
     public bool LaunchAtWindowsStartup { get; set; } = false;
     public AppLanguage Language { get; set; } = AppLanguage.System;
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
 }

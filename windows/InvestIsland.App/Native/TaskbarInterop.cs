@@ -28,6 +28,17 @@ public static class TaskbarInterop
         public int Height => Bottom - Top;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT lpPoint);
+
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string lpClassName, string? lpWindowName);
 
@@ -118,6 +129,15 @@ public static class TaskbarInterop
         return (rightAnchoredLeft, top, taskbarHeight);
     }
 
+    public static Point GetLogicalCursorPosition(Window referenceWindow)
+    {
+        if (!GetCursorPos(out var pt)) return new Point(-9999, -9999);
+        var dpi = VisualTreeHelper.GetDpi(referenceWindow);
+        double sx = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        double sy = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+        return new Point(pt.X / sx, pt.Y / sy);
+    }
+
     public static bool IsWindowsTaskbarLightTheme()
     {
         try
@@ -125,6 +145,19 @@ public static class TaskbarInterop
             const string keyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
             using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: false);
             var val = key?.GetValue("SystemUsesLightTheme");
+            if (val is int i) return i == 1;
+        }
+        catch { }
+        return false;
+    }
+
+    public static bool IsWindowsAppsLightTheme()
+    {
+        try
+        {
+            const string keyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+            using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: false);
+            var val = key?.GetValue("AppsUseLightTheme");
             if (val is int i) return i == 1;
         }
         catch { }

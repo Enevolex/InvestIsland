@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Border Grid.Row="0" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,0,0,1" Padding="24,18">
+        <Border x:Name="HeaderBorder" Grid.Row="0" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,0,0,1" Padding="24,18">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -33,6 +33,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="WizardThemeBtn" Content="☀" Width="32" Height="28" Margin="0,0,8,0" BorderThickness="1" Cursor="Hand" Click="WizardThemeBtn_Click"/>
                     <Button x:Name="LangTrBtn" Content="TR" Width="38" Height="28" Margin="0,0,4,0" BorderThickness="1" Cursor="Hand" Click="LangTrBtn_Click"/>
                     <Button x:Name="LangEnBtn" Content="EN" Width="38" Height="28" BorderThickness="1" Cursor="Hand" Click="LangEnBtn_Click"/>
                 </StackPanel>
@@ -45,7 +46,7 @@
         </ScrollViewer>
 
         <!-- Footer -->
-        <Border Grid.Row="2" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,1,0,0" Padding="24,14">
+        <Border x:Name="FooterBorder" Grid.Row="2" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,1,0,0" Padding="24,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>

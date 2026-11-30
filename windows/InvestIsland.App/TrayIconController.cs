@@ -102,6 +102,17 @@ public sealed class TrayIconController : IDisposable
         }
         _menu.Items.Add(posMenu);
 
+        // Theme
+        var themeMenu = new WinForms.ToolStripMenuItem(T("Tema", "Theme"));
+        foreach (var th in Enum.GetValues<AppTheme>())
+        {
+            var tVal = th;
+            var item = new WinForms.ToolStripMenuItem(tVal.Title(lang)) { Checked = _state.Settings.Theme == tVal };
+            item.Click += (_, _) => { _state.Settings.Theme = tVal; _state.SaveSettings(relayout: true); };
+            themeMenu.DropDownItems.Add(item);
+        }
+        _menu.Items.Add(themeMenu);
+
         // Language
         var langMenu = new WinForms.ToolStripMenuItem(T("Dil / Language", "Language / Dil"));
         foreach (var opt in Enum.GetValues<AppLanguage>())
