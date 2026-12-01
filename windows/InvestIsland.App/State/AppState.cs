@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Media;
 using System.Windows.Threading;
 using InvestIsland.App.Native;
 using InvestIsland.Core.Models;
@@ -379,12 +378,16 @@ public sealed class AppState
             PresentNews(news);
     }
 
+    private bool IsSuppressedByFullscreen =>
+        Settings.DockPosition != TaskbarDockPosition.TopCenter &&
+        !TaskbarInterop.IsTaskbarVisibleAndNotFullscreen();
+
     private void PresentAlert(TriggeredAlert alert)
     {
         ActiveAlert = alert;
         ActiveNews = null;
         Presentation = IslandPresentationState.LiveAlert;
-        if (Settings.AlertSoundEnabled) SystemSounds.Asterisk.Play();
+        if (Settings.AlertSoundEnabled && !IsSuppressedByFullscreen) SoundEffects.PlayAlertChime();
         LayoutChanged?.Invoke();
         NotifyStateChanged();
         StartBannerTimer(5.5);
@@ -395,7 +398,7 @@ public sealed class AppState
         ActiveNews = news;
         ActiveAlert = null;
         Presentation = IslandPresentationState.LiveNews;
-        if (Settings.AlertSoundEnabled) SystemSounds.Beep.Play();
+        if (Settings.AlertSoundEnabled && !IsSuppressedByFullscreen) SoundEffects.PlayNewsChime();
         LayoutChanged?.Invoke();
         NotifyStateChanged();
         StartBannerTimer(6.5);

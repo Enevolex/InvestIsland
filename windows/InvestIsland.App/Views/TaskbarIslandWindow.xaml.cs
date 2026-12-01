@@ -17,6 +17,7 @@ public partial class TaskbarIslandWindow : Window
 {
     private readonly AppState _state;
     private readonly DispatcherTimer _cursorPollTimer = new();
+    private readonly DispatcherTimer _taskbarVisibilityTimer = new();
     private readonly DispatcherTimer _topmostTimer = new();
     private readonly DispatcherTimer _marqueeTimer = new();
 
@@ -35,6 +36,7 @@ public partial class TaskbarIslandWindow : Window
     private DateTime? _hoverExitedAt;
     private bool _isCursorInsideActiveZone;
     private bool _suppressHoverUntilExit;
+    private bool _hiddenByTaskbarState;
 
     private static readonly SolidColorBrush PositiveBrush = new(Color.FromRgb(46, 214, 122));
     private static readonly SolidColorBrush PositiveLightBrush = new(Color.FromRgb(18, 138, 72));
@@ -55,10 +57,15 @@ public partial class TaskbarIslandWindow : Window
         _cursorPollTimer.Interval = TimeSpan.FromMilliseconds(55);
         _cursorPollTimer.Tick += (_, _) => TickCursorHover();
 
+        // Hide taskbar-docked widget immediately whenever Taskbar hides (fullscreen video/game or auto-hide)
+        _taskbarVisibilityTimer.Interval = TimeSpan.FromMilliseconds(250);
+        _taskbarVisibilityTimer.Tick += (_, _) => SyncTaskbarVisibility();
+
         _topmostTimer.Interval = TimeSpan.FromSeconds(2);
         _topmostTimer.Tick += (_, _) =>
         {
-            if (IsVisible) TaskbarInterop.KeepAboveTaskbar(this);
+            if (IsVisible && !_hiddenByTaskbarState && (IsTopNotchMode || TaskbarInterop.IsTaskbarVisibleAndNotFullscreen()))
+                TaskbarInterop.KeepAboveTaskbar(this);
         };
 
         _marqueeTimer.Interval = TimeSpan.FromMilliseconds(16);
@@ -69,6 +76,7 @@ public partial class TaskbarIslandWindow : Window
             TaskbarInterop.ConfigureOverlayWindow(this);
             ApplyLayoutAndRender();
             _cursorPollTimer.Start();
+            _taskbarVisibilityTimer.Start();
             _topmostTimer.Start();
             _marqueeTimer.Start();
         };
@@ -90,11 +98,48 @@ public partial class TaskbarIslandWindow : Window
     private Brush PanelPosBrush => IsLightPanel ? PositiveLightBrush : PositiveBrush;
     private Brush PanelNegBrush => IsLightPanel ? NegativeLightBrush : NegativeBrush;
 
-    private void ApplyLayoutAndRender()
+    private void SyncTaskbarVisibility()
     {
         if (!_state.Settings.IsIslandVisible)
         {
-            Hide();
+            if (IsVisible) Hide();
+            return;
+        }
+
+        if (IsTopNotchMode)
+        {
+            if (_hiddenByTaskbarState)
+            {
+                _hiddenByTaskbarState = false;
+                ApplyLayoutAndRender();
+            }
+            return;
+        }
+
+        bool taskbarVisible = TaskbarInterop.IsTaskbarVisibleAndNotFullscreen();
+        if (!taskbarVisible)
+        {
+            if (!_hiddenByTaskbarState || IsVisible)
+            {
+                _hiddenByTaskbarState = true;
+                if (IsVisible) Hide();
+                if (_state.Presentation == IslandPresentationState.Expanded)
+                    _state.CollapseIsland();
+            }
+        }
+        else if (_hiddenByTaskbarState || !IsVisible)
+        {
+            _hiddenByTaskbarState = false;
+            ApplyLayoutAndRender();
+        }
+    }
+
+    private void ApplyLayoutAndRender()
+    {
+        _hiddenByTaskbarState = !IsTopNotchMode && !TaskbarInterop.IsTaskbarVisibleAndNotFullscreen();
+        if (!_state.Settings.IsIslandVisible || _hiddenByTaskbarState)
+        {
+            if (IsVisible) Hide();
             return;
         }
         if (!IsVisible) Show();

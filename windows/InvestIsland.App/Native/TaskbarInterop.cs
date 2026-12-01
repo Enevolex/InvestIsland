@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -15,7 +16,29 @@ public static class TaskbarInterop
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOACTIVATE = 0x0010;
+    private const uint MONITOR_DEFAULTTOPRIMARY = 1;
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
     private static readonly IntPtr HWND_TOPMOST = new(-1);
+
+    private enum QUERY_USER_NOTIFICATION_STATE
+    {
+        QUNS_NOT_PRESENT = 1,
+        QUNS_BUSY = 2,
+        QUNS_RUNNING_D3D_FULL_SCREEN = 3,
+        QUNS_PRESENTATION_MODE = 4,
+        QUNS_ACCEPTS_NOTIFICATIONS = 5,
+        QUNS_QUIET_TIME = 6,
+        QUNS_APP = 7
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT
@@ -58,6 +81,115 @@ public static class TaskbarInterop
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out QUERY_USER_NOTIFICATION_STATE pquns);
+
+    /// <summary>
+    /// Returns true only when the primary Windows Taskbar is actually visible on-screen
+    /// (not auto-hidden and not covered by a fullscreen video, game, or presentation).
+    /// </summary>
+    public static bool IsTaskbarVisibleAndNotFullscreen()
+    {
+        try
+        {
+            IntPtr taskbarHwnd = FindWindow("Shell_TrayWnd", null);
+            if (taskbarHwnd == IntPtr.Zero || !IsWindowVisible(taskbarHwnd))
+                return false;
+
+            if (!GetWindowRect(taskbarHwnd, out var tbRect))
+                return false;
+
+            IntPtr tbMonitor = MonitorFromWindow(taskbarHwnd, MONITOR_DEFAULTTOPRIMARY);
+            var monInfo = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (tbMonitor == IntPtr.Zero || !GetMonitorInfo(tbMonitor, ref monInfo))
+                return true;
+
+            var mon = monInfo.rcMonitor;
+
+            // 1. Check if Windows Taskbar is auto-hidden off the screen edge
+            bool taskbarOnScreen =
+                tbRect.Width > 8 &&
+                tbRect.Height > 8 &&
+                tbRect.Top < mon.Bottom - 4 &&
+                tbRect.Bottom > mon.Top + 4 &&
+                tbRect.Left < mon.Right - 4 &&
+                tbRect.Right > mon.Left + 4;
+
+            if (!taskbarOnScreen)
+                return false;
+
+            // 2. Check foreground window & Windows Shell fullscreen notification state
+            IntPtr fg = GetForegroundWindow();
+            bool fgIsOnPrimaryMonitor = fg == IntPtr.Zero || MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) == tbMonitor;
+
+            if (SHQueryUserNotificationState(out var quns) == 0)
+            {
+                if (quns == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN && fgIsOnPrimaryMonitor)
+                    return false;
+                if (quns is QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY or QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE && fgIsOnPrimaryMonitor)
+                    return false;
+            }
+
+            // 3. Direct fullscreen rect detection (handles HTML5 YouTube/Netflix fullscreen & borderless games)
+            if (fg != IntPtr.Zero && fg != taskbarHwnd && fgIsOnPrimaryMonitor)
+            {
+                GetWindowThreadProcessId(fg, out uint fgPid);
+                if (fgPid != (uint)Environment.ProcessId)
+                {
+                    var sb = new StringBuilder(128);
+                    _ = GetClassName(fg, sb, sb.Capacity);
+                    string cls = sb.ToString();
+
+                    bool isDesktopOrShell =
+                        cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
+                        cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
+                        cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase) ||
+                        cls.Equals("Shell_SecondaryTrayWnd", StringComparison.OrdinalIgnoreCase) ||
+                        cls.Equals("NotifyIconOverflowWindow", StringComparison.OrdinalIgnoreCase);
+
+                    if (!isDesktopOrShell && GetWindowRect(fg, out var fgRect))
+                    {
+                        // Fullscreen app covers the entire monitor including the Taskbar region
+                        bool coversFullMonitor =
+                            fgRect.Left <= mon.Left + 2 &&
+                            fgRect.Top <= mon.Top + 2 &&
+                            fgRect.Right >= mon.Right - 2 &&
+                            fgRect.Bottom >= mon.Bottom - 2;
+
+                        if (coversFullMonitor)
+                            return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+        catch
+        {
+            return true;
+        }
+    }
 
     public static void ConfigureOverlayWindow(Window window)
     {
