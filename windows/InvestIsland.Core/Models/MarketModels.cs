@@ -84,6 +84,7 @@ public enum AppTheme
 public enum NewsScope
 {
     MyAssets,
+    MyAssetsAndMacro,
     AllMarkets
 }
 
@@ -258,7 +259,8 @@ public static class EnumDisplayExtensions
     public static string Title(this NewsScope scope, ResolvedLanguage lang) => scope switch
     {
         NewsScope.MyAssets => lang.T("Sadece Portföy & Takip Listem", "My Portfolio & Watchlist Only"),
-        NewsScope.AllMarkets => lang.T("Tüm Piyasalar & Genel Ekonomi", "All Markets & Global Economy"),
+        NewsScope.MyAssetsAndMacro => lang.T("Varlıklarım + Kritik Makro (Önerilen)", "My Assets + Major Macro (Recommended)"),
+        NewsScope.AllMarkets => lang.T("Tüm Piyasalar (Sadece Çok Kritik)", "All Markets (Critical Only)"),
         _ => ""
     };
 
@@ -409,6 +411,7 @@ public sealed class MarketNewsItem
     public DateTime PublishedAt { get; set; } = DateTime.UtcNow;
     public string? RelatedSymbol { get; set; }
     public bool IsImportant { get; set; }
+    public bool IsPersonalizedMatch { get; set; }
 }
 
 public sealed class SymbolSearchResult
@@ -447,7 +450,8 @@ public sealed class AppSettings
     public bool AlertSoundEnabled { get; set; } = true;
     public double AutoMoveAlertPercent { get; set; } = 3.0;
     public bool NewsNotificationsEnabled { get; set; } = true;
-    public NewsScope NewsScope { get; set; } = NewsScope.AllMarkets;
+    public NewsScope NewsScope { get; set; } = NewsScope.MyAssetsAndMacro;
+    public string NewsFilterKeywords { get; set; } = "";
     public List<NewsSource> EnabledNewsSources { get; set; } = new()
     {
         NewsSource.BloombergHT,

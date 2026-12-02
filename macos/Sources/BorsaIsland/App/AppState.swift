@@ -110,6 +110,7 @@ public final class AppState: ObservableObject {
             }
             if oldValue.newsNotificationsEnabled != settings.newsNotificationsEnabled
                 || oldValue.newsScope != settings.newsScope
+                || oldValue.newsFilterKeywords != settings.newsFilterKeywords
                 || oldValue.enabledNewsSources != settings.enabledNewsSources {
                 restartNewsTimer()
                 Task { await refreshNews(notifyNewImportant: false) }
@@ -164,6 +165,7 @@ public final class AppState: ObservableObject {
     private var notifiedAutoMoves: Set<String> = []
     private var seenNewsIds: Set<String> = []
     private var hasSeededInitialNews = false
+    private var lastNewsNotificationAt: Date? = nil
     private var pendingAlertQueue: [TriggeredAlert] = []
     private var pendingNewsQueue: [MarketNewsItem] = []
 
@@ -391,8 +393,11 @@ public final class AppState: ObservableObject {
             return
         }
 
+        let trackedNames = Array(Set(watchlist.map(\.name) + portfolio.map(\.name)))
         let fetched = await newsService.fetchNews(
             symbols: allTrackedSymbols,
+            assetNames: trackedNames,
+            customKeywords: settings.newsFilterKeywords,
             scope: settings.newsScope,
             sources: settings.enabledNewsSources
         )
@@ -413,11 +418,24 @@ public final class AppState: ObservableObject {
             return
         }
 
+        let now = Date()
+        var candidates: [MarketNewsItem] = []
         for item in fetched where !seenNewsIds.contains(item.id) {
             seenNewsIds.insert(item.id)
-            if item.isImportant {
-                enqueueLiveNews(item)
+            if MarketNewsService.shouldNotify(item: item, scope: settings.newsScope, now: now) {
+                candidates.append(item)
             }
+        }
+
+        // Anti-spam cooldown: at most 1 highest-priority relevant news notification every 10 minutes
+        let cooldownElapsed = lastNewsNotificationAt.map { now.timeIntervalSince($0) >= 600 } ?? true
+        if cooldownElapsed,
+           let best = candidates.sorted(by: { lhs, rhs in
+               if lhs.isPersonalizedMatch != rhs.isPersonalizedMatch { return lhs.isPersonalizedMatch }
+               return lhs.publishedAt > rhs.publishedAt
+           }).first {
+            lastNewsNotificationAt = now
+            enqueueLiveNews(best)
         }
     }
 
@@ -463,14 +481,14 @@ public final class AppState: ObservableObject {
     public func expandIsland(tab: IslandTab? = nil) {
         if let tab { selectedTab = tab }
         bannerDismissTask?.cancel()
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.80)) {
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.78, blendDuration: 0.12)) {
             islandState = .expanded
         }
     }
 
     public func collapseIsland() {
         detailSymbol = nil
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.85, blendDuration: 0.10)) {
             islandState = .compact
         }
     }
@@ -578,7 +596,7 @@ public final class AppState: ObservableObject {
             NSSound(named: NSSound.Name("Glass"))?.play()
         }
 
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.76)) {
+        withAnimation(.spring(response: 0.40, dampingFraction: 0.72, blendDuration: 0.12)) {
             islandState = .liveAlert(alert)
         }
 
@@ -591,7 +609,7 @@ public final class AppState: ObservableObject {
             NSSound(named: NSSound.Name("Pop"))?.play()
         }
 
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.76)) {
+        withAnimation(.spring(response: 0.40, dampingFraction: 0.72, blendDuration: 0.12)) {
             islandState = .liveNews(news)
         }
 

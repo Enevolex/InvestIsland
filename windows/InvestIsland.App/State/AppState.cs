@@ -39,6 +39,7 @@ public sealed class AppState
     private readonly Queue<TriggeredAlert> _pendingAlerts = new();
     private readonly Queue<MarketNewsItem> _pendingNews = new();
     private bool _hasSeededNews;
+    private DateTime? _lastNewsNotificationAt;
     private bool _isRefreshing;
     private bool _isRefreshingNews;
 
@@ -235,10 +236,18 @@ public sealed class AppState
         _isRefreshingNews = true;
         try
         {
+            var trackedNames = Watchlist.Select(w => w.Name)
+                .Concat(Portfolio.Select(p => p.Name))
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             var fetched = await _newsService.FetchNewsAsync(
                 AllTrackedSymbols,
                 Settings.NewsScope,
-                Settings.EnabledNewsSources);
+                Settings.EnabledNewsSources,
+                assetNames: trackedNames,
+                customKeywords: Settings.NewsFilterKeywords);
 
             if (fetched.Count == 0) return;
             NewsItems = fetched;
@@ -256,10 +265,24 @@ public sealed class AppState
                 return;
             }
 
+            var nowUtc = DateTime.UtcNow;
+            var candidates = new List<MarketNewsItem>();
             foreach (var item in fetched)
             {
-                if (_seenNewsIds.Add(item.Id) && item.IsImportant)
-                    EnqueueNews(item);
+                if (_seenNewsIds.Add(item.Id) && MarketNewsService.ShouldNotify(item, Settings.NewsScope, nowUtc))
+                    candidates.Add(item);
+            }
+
+            // Anti-spam cooldown: at most 1 highest-priority relevant news notification every 10 minutes
+            bool cooldownElapsed = !_lastNewsNotificationAt.HasValue || (nowUtc - _lastNewsNotificationAt.Value).TotalMinutes >= 10.0;
+            if (cooldownElapsed && candidates.Count > 0)
+            {
+                var best = candidates
+                    .OrderByDescending(c => c.IsPersonalizedMatch)
+                    .ThenByDescending(c => c.PublishedAt)
+                    .First();
+                _lastNewsNotificationAt = nowUtc;
+                EnqueueNews(best);
             }
         }
         finally

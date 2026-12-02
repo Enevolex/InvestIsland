@@ -31,6 +31,13 @@ public partial class TaskbarIslandWindow : Window
     private string _lastFadeSymbol = "";
     private CompactDisplayMode _lastRenderedMode;
     private ListTransitionStyle _lastRenderedFlow;
+    private IslandPresentationState _lastPresentedState = IslandPresentationState.Compact;
+    private IslandTab _lastRenderedTab = IslandTab.Portfolio;
+    private string? _lastRenderedDetail;
+    private int _overlayAnimToken;
+    private int _peekAnimToken;
+    private bool _isOverlayClosing;
+    private bool _isPeekClosing;
 
     private DateTime? _hoverEnteredAt;
     private DateTime? _hoverExitedAt;
@@ -145,7 +152,8 @@ public partial class TaskbarIslandWindow : Window
         if (!IsVisible) Show();
 
         // Reset animation & marquee state cleanly whenever mode or flow changes
-        if (_lastRenderedMode != _state.Settings.CompactMode || _lastRenderedFlow != _state.Settings.ListTransitionStyle)
+        bool modeOrFlowChanged = _lastRenderedMode != _state.Settings.CompactMode || _lastRenderedFlow != _state.Settings.ListTransitionStyle;
+        if (modeOrFlowChanged)
         {
             _lastRenderedMode = _state.Settings.CompactMode;
             _lastRenderedFlow = _state.Settings.ListTransitionStyle;
@@ -156,6 +164,8 @@ public partial class TaskbarIslandWindow : Window
             _lastFadeSymbol = "";
             TaskbarStaticStack.BeginAnimation(OpacityProperty, null);
             TaskbarStaticStack.Opacity = 1.0;
+            TaskbarStaticTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            TaskbarStaticTranslate.Y = 0;
             PeekStaticGrid.BeginAnimation(OpacityProperty, null);
             PeekStaticGrid.Opacity = 1.0;
         }
@@ -225,6 +235,7 @@ public partial class TaskbarIslandWindow : Window
         {
             OverlayShell.VerticalAlignment = VerticalAlignment.Top;
             OverlayShell.HorizontalAlignment = HorizontalAlignment.Center;
+            OverlayShell.RenderTransformOrigin = new Point(0.5, 0.0);
             OverlayShell.Margin = new Thickness(0, 0, 0, 12);
             OverlayShell.CornerRadius = new CornerRadius(0, 0, 22, 22);
             OverlayShell.BorderThickness = _state.Presentation == IslandPresentationState.Expanded
@@ -237,6 +248,7 @@ public partial class TaskbarIslandWindow : Window
             OverlayShell.HorizontalAlignment = _state.Settings.DockPosition == TaskbarDockPosition.TaskbarLeft
                 ? HorizontalAlignment.Left
                 : HorizontalAlignment.Right;
+            OverlayShell.RenderTransformOrigin = new Point(0.5, 1.0);
             OverlayShell.Margin = new Thickness(8, 10, 8, _lastTaskbarHeight + 6);
             OverlayShell.CornerRadius = new CornerRadius(20);
             OverlayShell.BorderThickness = new Thickness(1);
@@ -251,23 +263,35 @@ public partial class TaskbarIslandWindow : Window
 
         TaskbarInterop.KeepAboveTaskbar(this);
         RenderCurrentState();
+        if (modeOrFlowChanged && !isTop && TaskbarWidgetShell.Visibility == Visibility.Visible)
+            AnimateTaskbarWidgetSwap();
     }
 
     private void RenderCurrentState()
     {
         bool isTop = IsTopNotchMode;
         var pres = _state.Presentation;
-
-        TopNotchTabContainer.Visibility = (isTop && pres == IslandPresentationState.Compact) ? Visibility.Visible : Visibility.Collapsed;
-        TopPeekIsland.Visibility = (isTop && pres == IslandPresentationState.PeekIsland) ? Visibility.Visible : Visibility.Collapsed;
+        bool stateChanged = pres != _lastPresentedState;
+        var previousState = _lastPresentedState;
+        _lastPresentedState = pres;
 
         // Taskbar widget ALWAYS stays visible on Taskbar (even while expanded panel sits above it!) -> zero flicker!
         TaskbarWidgetShell.Visibility = !isTop ? Visibility.Visible : Visibility.Collapsed;
 
+        // Smooth TopCenter Notch Tab & Dynamic Island Peek transitions
+        bool showNotch = isTop && pres == IslandPresentationState.Compact;
+        bool showPeek = isTop && pres == IslandPresentationState.PeekIsland;
+        TransitionTopNotch(showNotch, stateChanged);
+        TransitionTopPeek(showPeek, stateChanged);
+
+        // Smooth Expanded Panel / Live Alert / Breaking News Overlay transitions
         bool showOverlay = pres is IslandPresentationState.Expanded or IslandPresentationState.LiveAlert or IslandPresentationState.LiveNews;
-        OverlayShell.Visibility = showOverlay ? Visibility.Visible : Visibility.Collapsed;
-        BannerView.Visibility = pres is IslandPresentationState.LiveAlert or IslandPresentationState.LiveNews ? Visibility.Visible : Visibility.Collapsed;
-        ExpandedView.Visibility = pres == IslandPresentationState.Expanded ? Visibility.Visible : Visibility.Collapsed;
+        if (showOverlay)
+        {
+            BannerView.Visibility = pres is IslandPresentationState.LiveAlert or IslandPresentationState.LiveNews ? Visibility.Visible : Visibility.Collapsed;
+            ExpandedView.Visibility = pres == IslandPresentationState.Expanded ? Visibility.Visible : Visibility.Collapsed;
+        }
+        TransitionOverlay(showOverlay, isTop, pres, stateChanged || (showOverlay && OverlayShell.Visibility != Visibility.Visible), previousState);
 
         if (isTop)
         {
@@ -286,6 +310,136 @@ public partial class TaskbarIslandWindow : Window
             RenderNewsBanner();
         else if (pres == IslandPresentationState.Expanded)
             RenderExpanded();
+    }
+
+    // MARK: - Silky GPU-Accelerated WPF Transitions
+
+    private void TransitionTopNotch(bool show, bool stateChanged)
+    {
+        if (show)
+        {
+            bool wasCollapsed = TopNotchTabContainer.Visibility != Visibility.Visible;
+            TopNotchTabContainer.Visibility = Visibility.Visible;
+            if (stateChanged || wasCollapsed)
+            {
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                TopNotchTabContainer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+                TopNotchScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.75, 1.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+                TopNotchTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-4.0, 0.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+            }
+        }
+        else
+        {
+            TopNotchTabContainer.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void TransitionTopPeek(bool show, bool stateChanged)
+    {
+        if (show)
+        {
+            _peekAnimToken++;
+            bool wasHiddenOrClosing = TopPeekIsland.Visibility != Visibility.Visible || _isPeekClosing;
+            _isPeekClosing = false;
+            TopPeekIsland.Visibility = Visibility.Visible;
+            if (stateChanged || wasHiddenOrClosing)
+            {
+                var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 };
+                var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var dur = TimeSpan.FromMilliseconds(270);
+                TopPeekIsland.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = fadeEase });
+                TopPeekScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.58, 1.0, dur) { EasingFunction = spring });
+                TopPeekScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.45, 1.0, dur) { EasingFunction = spring });
+                TopPeekTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-10.0, 0.0, dur) { EasingFunction = spring });
+            }
+        }
+        else if (TopPeekIsland.Visibility == Visibility.Visible && !_isPeekClosing)
+        {
+            if (_state.Presentation == IslandPresentationState.Expanded || !IsTopNotchMode)
+            {
+                _peekAnimToken++;
+                _isPeekClosing = false;
+                TopPeekIsland.Visibility = Visibility.Collapsed;
+                return;
+            }
+            _isPeekClosing = true;
+            int token = ++_peekAnimToken;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+            var dur = TimeSpan.FromMilliseconds(160);
+            var fade = new DoubleAnimation(TopPeekIsland.Opacity, 0.0, dur) { EasingFunction = ease };
+            fade.Completed += (_, _) =>
+            {
+                if (token == _peekAnimToken)
+                {
+                    _isPeekClosing = false;
+                    TopPeekIsland.Visibility = Visibility.Collapsed;
+                }
+            };
+            TopPeekIsland.BeginAnimation(OpacityProperty, fade);
+            TopPeekScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(TopPeekScale.ScaleX, 0.72, dur) { EasingFunction = ease });
+            TopPeekScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(TopPeekScale.ScaleY, 0.55, dur) { EasingFunction = ease });
+            TopPeekTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(TopPeekTranslate.Y, -8.0, dur) { EasingFunction = ease });
+        }
+    }
+
+    private void TransitionOverlay(bool show, bool isTop, IslandPresentationState pres, bool shouldAnimate, IslandPresentationState previousState)
+    {
+        if (show)
+        {
+            _overlayAnimToken++;
+            bool wasHiddenOrClosing = OverlayShell.Visibility != Visibility.Visible || _isOverlayClosing;
+            _isOverlayClosing = false;
+            OverlayShell.Visibility = Visibility.Visible;
+            if (shouldAnimate || wasHiddenOrClosing || previousState != pres)
+            {
+                bool isBanner = pres is IslandPresentationState.LiveAlert or IslandPresentationState.LiveNews;
+                double startY = isTop ? -14.0 : 18.0;
+                double startScaleX = isBanner ? 0.89 : (isTop ? 0.86 : 0.94);
+                double startScaleY = isBanner ? 0.84 : (isTop ? 0.84 : 0.92);
+                IEasingFunction moveEase = isBanner
+                    ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.24 }
+                    : new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.12 };
+                var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var dur = TimeSpan.FromMilliseconds(isBanner ? 290 : 265);
+
+                OverlayShell.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = fadeEase });
+                OverlayScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(startScaleX, 1.0, dur) { EasingFunction = moveEase });
+                OverlayScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(startScaleY, 1.0, dur) { EasingFunction = moveEase });
+                OverlayTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(startY, 0.0, dur) { EasingFunction = moveEase });
+            }
+        }
+        else if (OverlayShell.Visibility == Visibility.Visible && !_isOverlayClosing)
+        {
+            _isOverlayClosing = true;
+            int token = ++_overlayAnimToken;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+            var dur = TimeSpan.FromMilliseconds(165);
+            double endY = isTop ? -10.0 : 14.0;
+
+            var fade = new DoubleAnimation(OverlayShell.Opacity, 0.0, dur) { EasingFunction = ease };
+            fade.Completed += (_, _) =>
+            {
+                if (token == _overlayAnimToken)
+                {
+                    _isOverlayClosing = false;
+                    OverlayShell.Visibility = Visibility.Collapsed;
+                    BannerView.Visibility = Visibility.Collapsed;
+                    ExpandedView.Visibility = Visibility.Collapsed;
+                }
+            };
+            OverlayShell.BeginAnimation(OpacityProperty, fade);
+            OverlayScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(OverlayScale.ScaleX, 0.94, dur) { EasingFunction = ease });
+            OverlayScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(OverlayScale.ScaleY, 0.92, dur) { EasingFunction = ease });
+            OverlayTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(OverlayTranslate.Y, endY, dur) { EasingFunction = ease });
+        }
+    }
+
+    private void AnimateTaskbarWidgetSwap()
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var dur = TimeSpan.FromMilliseconds(230);
+        TaskbarWidgetShell.BeginAnimation(OpacityProperty, new DoubleAnimation(0.30, 1.0, dur) { EasingFunction = ease });
+        TaskbarWidgetTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6.0, 0.0, dur) { EasingFunction = ease });
     }
 
     // MARK: - Unified Screen-Coordinate Cursor Hover Tracking (Zero Flicker!)
@@ -577,14 +731,24 @@ public partial class TaskbarIslandWindow : Window
             if (symbolKey != _lastFadeSymbol)
             {
                 _lastFadeSymbol = symbolKey;
-                var fade = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(360));
-                target.BeginAnimation(OpacityProperty, fade);
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var dur = TimeSpan.FromMilliseconds(320);
+                target.BeginAnimation(OpacityProperty, new DoubleAnimation(0.18, 1.0, dur) { EasingFunction = ease });
+                if (ReferenceEquals(target, TaskbarStaticStack))
+                {
+                    TaskbarStaticTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(7.0, 0.0, dur) { EasingFunction = ease });
+                }
             }
         }
         else
         {
             target.BeginAnimation(OpacityProperty, null);
             target.Opacity = 1.0;
+            if (ReferenceEquals(target, TaskbarStaticStack))
+            {
+                TaskbarStaticTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                TaskbarStaticTranslate.Y = 0;
+            }
         }
     }
 
@@ -845,6 +1009,10 @@ public partial class TaskbarIslandWindow : Window
             }
         }
 
+        bool tabOrDetailChanged = _lastRenderedTab != _state.SelectedTab || _lastRenderedDetail != _state.DetailSymbol;
+        _lastRenderedTab = _state.SelectedTab;
+        _lastRenderedDetail = _state.DetailSymbol;
+
         ExpandedContentPanel.Children.Clear();
         if (!string.IsNullOrEmpty(_state.DetailSymbol))
             BuildAssetDetail(_state.DetailSymbol);
@@ -856,6 +1024,14 @@ public partial class TaskbarIslandWindow : Window
             BuildNewsTab();
         else
             BuildAlertsTab();
+
+        if (tabOrDetailChanged)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var dur = TimeSpan.FromMilliseconds(190);
+            ExpandedContentPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0.35, 1.0, dur) { EasingFunction = ease });
+            ExpandedContentTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(7.0, 0.0, dur) { EasingFunction = ease });
+        }
 
         FooterFxText.Foreground = PanelSubtleText;
         FooterUpdatedText.Foreground = PanelSubtleText;
@@ -1072,6 +1248,12 @@ public partial class TaskbarIslandWindow : Window
 
             var st = new StackPanel();
             var meta = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 3) };
+            if (item.IsPersonalizedMatch)
+            {
+                var personalBadge = new Border { Background = AccentBrush, CornerRadius = new CornerRadius(5), Padding = new Thickness(5, 1, 5, 1), Margin = new Thickness(0, 0, 5, 0) };
+                personalBadge.Child = new TextBlock { Text = _state.T("★ SANA ÖZEL", "★ FOR YOU"), Foreground = Brushes.White, FontSize = 8.5, FontWeight = FontWeights.Bold };
+                meta.Children.Add(personalBadge);
+            }
             if (item.IsImportant)
             {
                 var badge = new Border { Background = GoldBrush, CornerRadius = new CornerRadius(5), Padding = new Thickness(5, 1, 5, 1), Margin = new Thickness(0, 0, 6, 0) };

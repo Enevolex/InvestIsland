@@ -799,10 +799,24 @@ private struct IslandSettingsView: View {
                 Toggle(t("Önemli piyasa haberleri Dinamik Ada'da bildirilsin", "Show breaking market news in Dynamic Island"), isOn: $appState.settings.newsNotificationsEnabled)
 
                 if appState.settings.newsNotificationsEnabled {
-                    Picker(t("Haber Kapsamı", "News Scope"), selection: $appState.settings.newsScope) {
+                    Picker(t("Haber Bildirim Filtresi", "News Notification Filter"), selection: $appState.settings.newsScope) {
                         ForEach(NewsScope.allCases) { scope in
                             Text(scope.title(in: lang)).tag(scope)
                         }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        TextField(
+                            t("Özel Filtre Kelimeleri (ör. THYAO, temettü, faiz, altın)", "Custom Filter Keywords (e.g. AAPL, earnings, Fed, gold)"),
+                            text: $appState.settings.newsFilterKeywords
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        Text(t(
+                            "Yalnızca portföy/takip listendeki varlıklarla, özel kelimelerinle veya seçtiğin kapsamdaki kritik gelişmelerle eşleşen güncel haberler bildirilir (en az 10 dk arayla).",
+                            "Only fresh headlines matching your portfolio, watchlist, custom keywords, or selected critical scope trigger live banners (min. 10 min cooldown)."
+                        ))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
 

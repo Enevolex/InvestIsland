@@ -614,10 +614,51 @@ public partial class ManagementWindow : Window
         apiCard.Child = apis;
         DetailStack.Children.Add(apiCard);
 
-        // 4. News sources
+        // 4. News sources & Personalized Notification Filtering
         var newsCard = MakeCard();
         var ns = new StackPanel();
-        ns.Children.Add(new TextBlock { Text = T("Haber Kaynakları", "News Sources"), FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = DarkText, Margin = new Thickness(0, 0, 0, 8) });
+        ns.Children.Add(new TextBlock { Text = T("Haber Filtresi & Kaynakları", "News Filter & Sources"), FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = DarkText, Margin = new Thickness(0, 0, 0, 8) });
+
+        var newsEnableChk = new CheckBox { Content = T("Önemli piyasa haberleri canlı bildirim olarak gelsin", "Show breaking news live banners"), IsChecked = _state.Settings.NewsNotificationsEnabled, Foreground = DarkText, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+        newsEnableChk.Click += (_, _) => { _state.Settings.NewsNotificationsEnabled = newsEnableChk.IsChecked == true; _state.SaveSettings(refreshNews: true); RebuildUI(); };
+        ns.Children.Add(newsEnableChk);
+
+        ns.Children.Add(new TextBlock { Text = T("Bildirim Filtresi (Sadece Seni İlgilendirenler)", "Notification Filter (Personalized)"), FontSize = 11, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 4) });
+        var scopeCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        foreach (var sc in Enum.GetValues<NewsScope>())
+            scopeCombo.Items.Add(new ComboBoxItem { Content = sc.Title(Lang), Tag = sc });
+        scopeCombo.SelectedIndex = (int)_state.Settings.NewsScope;
+        scopeCombo.SelectionChanged += (_, _) =>
+        {
+            if (scopeCombo.SelectedItem is ComboBoxItem cbi && cbi.Tag is NewsScope nsVal)
+            {
+                _state.Settings.NewsScope = nsVal;
+                _state.SaveSettings(refreshNews: true);
+            }
+        };
+        ns.Children.Add(scopeCombo);
+
+        ns.Children.Add(new TextBlock { Text = T("Özel Filtre Kelimeleri (Opsiyonel — virgülle ayır: THYAO, temettü, faiz)", "Custom Filter Keywords (Optional — comma-separated: AAPL, earnings, Fed)"), FontSize = 11, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 4) });
+        var kwBox = new TextBox { Text = _state.Settings.NewsFilterKeywords, Padding = new Thickness(6, 5, 6, 5), Margin = new Thickness(0, 0, 0, 6) };
+        kwBox.LostFocus += (_, _) =>
+        {
+            if (_state.Settings.NewsFilterKeywords != kwBox.Text)
+            {
+                _state.Settings.NewsFilterKeywords = kwBox.Text;
+                _state.SaveSettings(refreshNews: true);
+            }
+        };
+        ns.Children.Add(kwBox);
+        ns.Children.Add(new TextBlock
+        {
+            Text = T("Anti-spam: Sadece son 45 dk içindeki güncel & eşleşen kritik haberler en az 10 dk arayla bildirilir.", "Anti-spam: Only fresh (<45m) matching breaking items notify with a 10-minute cooldown."),
+            FontSize = 10.5,
+            Foreground = MutedText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+
+        ns.Children.Add(new TextBlock { Text = T("Aktif Haber Kaynakları", "Active News Sources"), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 5) });
         foreach (var src in Enum.GetValues<NewsSource>())
         {
             var cb = new CheckBox { Content = $"{src.Title()} — {src.Subtitle(Lang)}", IsChecked = _state.Settings.EnabledNewsSources.Contains(src), Foreground = DarkText, Margin = new Thickness(0, 0, 0, 5) };

@@ -329,6 +329,33 @@ public partial class SetupWizardWindow : Window
         newsChk.Unchecked += (_, _) => { _state.Settings.NewsNotificationsEnabled = false; _state.SaveSettings(); };
         st.Children.Add(newsChk);
 
+        st.Children.Add(new TextBlock { Text = T("Haber Bildirim Filtresi:", "News Notification Filter:"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 4) });
+        var scopeCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        foreach (var sc in Enum.GetValues<NewsScope>())
+            scopeCombo.Items.Add(new ComboBoxItem { Content = sc.Title(Lang), Tag = sc });
+        scopeCombo.SelectedIndex = (int)_state.Settings.NewsScope;
+        scopeCombo.SelectionChanged += (_, _) =>
+        {
+            if (scopeCombo.SelectedItem is ComboBoxItem cbi && cbi.Tag is NewsScope nsVal)
+            {
+                _state.Settings.NewsScope = nsVal;
+                _state.SaveSettings(refreshNews: true);
+            }
+        };
+        st.Children.Add(scopeCombo);
+
+        st.Children.Add(new TextBlock { Text = T("Özel Filtre Kelimeleri (Opsiyonel — ör. THYAO, temettü, faiz):", "Custom Filter Keywords (Optional — e.g. AAPL, earnings, Fed):"), FontSize = 11, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 4) });
+        var kwBox = new TextBox { Text = _state.Settings.NewsFilterKeywords, Padding = new Thickness(6, 5, 6, 5), Margin = new Thickness(0, 0, 0, 10) };
+        kwBox.LostFocus += (_, _) =>
+        {
+            if (_state.Settings.NewsFilterKeywords != kwBox.Text)
+            {
+                _state.Settings.NewsFilterKeywords = kwBox.Text;
+                _state.SaveSettings(refreshNews: true);
+            }
+        };
+        st.Children.Add(kwBox);
+
         st.Children.Add(new TextBlock { Text = T("Haber Kaynaklarını Seç:", "Select News Sources:"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = MutedText, Margin = new Thickness(0, 0, 0, 6) });
         var srcWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
         foreach (var src in Enum.GetValues<NewsSource>())

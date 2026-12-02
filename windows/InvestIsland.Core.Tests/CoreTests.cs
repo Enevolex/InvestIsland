@@ -185,4 +185,45 @@ public class CoreTests
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public void PersonalizedNewsFilter_BlocksGenericNoiseAndMatchesUserAssets()
+    {
+        var tokens = MarketNewsService.BuildPersonalizedTokens(
+            new[] { "THYAO.IS", "NVDA" },
+            new[] { "Türk Hava Yolları", "NVIDIA Corp." },
+            "temettü");
+        var now = DateTime.UtcNow;
+
+        var noise = new MarketNewsItem
+        {
+            Id = "n1",
+            Title = "Borsa haftaya yatay başladı, dolar sakin seyrediyor",
+            PublishedAt = now,
+            IsImportant = MarketNewsService.IsHighImpactHeadline("Borsa haftaya yatay başladı, dolar sakin seyrediyor")
+        };
+        noise.IsPersonalizedMatch = MarketNewsService.MatchesPersonalizedTokens(noise, tokens);
+        Assert.False(noise.IsImportant);
+        Assert.False(MarketNewsService.ShouldNotify(noise, NewsScope.MyAssetsAndMacro, now));
+
+        var thyEarnings = new MarketNewsItem
+        {
+            Id = "n2",
+            Title = "Türk Hava Yolları beklenti üzeri bilanço açıkladı",
+            PublishedAt = now,
+            IsImportant = MarketNewsService.IsHighImpactHeadline("Türk Hava Yolları beklenti üzeri bilanço açıkladı")
+        };
+        thyEarnings.IsPersonalizedMatch = MarketNewsService.MatchesPersonalizedTokens(thyEarnings, tokens);
+        Assert.True(thyEarnings.IsPersonalizedMatch);
+        Assert.True(MarketNewsService.ShouldNotify(thyEarnings, NewsScope.MyAssets, now));
+
+        var staleMacro = new MarketNewsItem
+        {
+            Id = "n3",
+            Title = "TCMB faiz kararı açıklandı",
+            PublishedAt = now.AddHours(-2),
+            IsImportant = true
+        };
+        Assert.False(MarketNewsService.ShouldNotify(staleMacro, NewsScope.MyAssetsAndMacro, now));
+    }
 }
