@@ -16,12 +16,12 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Grid.Column="0" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,0,1,0" Padding="14,18">
+        <Border x:Name="SidebarBorder" Grid.Column="0" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,0,1,0" Padding="14,18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,20">
                     <Image Source="pack://application:,,,/Assets/InvestIslandLogo.png" Width="32" Height="32" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="InvestIsland" FontWeight="Bold" FontSize="15" Foreground="#1D1D1F"/>
+                        <TextBlock x:Name="SidebarTitleText" Text="InvestIsland" FontWeight="Bold" FontSize="15" Foreground="#1D1D1F"/>
                         <TextBlock x:Name="SidebarStatusText" Text="Windows" FontSize="10.5" Foreground="#6E6E73"/>
                     </StackPanel>
                 </StackPanel>

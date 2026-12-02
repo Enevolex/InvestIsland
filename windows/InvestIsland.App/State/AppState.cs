@@ -10,6 +10,7 @@ namespace InvestIsland.App.State;
 public enum IslandPresentationState
 {
     Compact,
+    PeekIsland,
     Expanded,
     LiveAlert,
     LiveNews
@@ -89,6 +90,13 @@ public sealed class AppState
 
     public ResolvedLanguage Lang => Settings.Language.Resolve();
     public string T(string tr, string en) => Lang.T(tr, en);
+
+    public bool IsLightTheme => Settings.Theme switch
+    {
+        AppTheme.Light => true,
+        AppTheme.Dark => false,
+        _ => TaskbarInterop.IsWindowsAppsLightTheme()
+    };
 
     public bool IsUsingDelayedData =>
         Settings.DataProvider == MarketDataProvider.YahooFree || string.IsNullOrWhiteSpace(Settings.ApiKey);
@@ -180,6 +188,7 @@ public sealed class AppState
     {
         _storage.SaveSettings(Settings);
         TaskbarInterop.SetLaunchAtStartup(Settings.LaunchAtWindowsStartup);
+        TickerIndex = 0;
         RestartTimers();
         if (relayout) LayoutChanged?.Invoke();
         NotifyStateChanged();
@@ -305,6 +314,14 @@ public sealed class AppState
         _marketService.TestApiConnectionAsync(Settings.DataProvider, Settings.ApiKey, Lang);
 
     // MARK: - Presentation & Banners
+
+    public void PeekIsland()
+    {
+        _bannerTimer.Stop();
+        Presentation = IslandPresentationState.PeekIsland;
+        LayoutChanged?.Invoke();
+        NotifyStateChanged();
+    }
 
     public void ExpandIsland(IslandTab? tab = null)
     {
