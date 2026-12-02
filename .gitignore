@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Swift Package Manager / Xcode
+macos/.build/
+macos/.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+
+# Build outputs (upload dist/InvestIsland-Installer.dmg via GitHub Releases)
+dist/
