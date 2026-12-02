@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using InvestIsland.App.Controls;
@@ -23,16 +24,31 @@ public partial class TaskbarIslandWindow : Window
 
     private double _marqueeOffset;
     private double _marqueeStripWidth;
+    private double _lastTaskbarHeight = 48.0;
     private string _lastMarqueeSignature = "";
     private string _lastFadeSymbol = "";
     private bool _isPointerOver;
 
     private static readonly SolidColorBrush PositiveBrush = new(Color.FromRgb(46, 214, 122));
+    private static readonly SolidColorBrush PositiveLightTaskbarBrush = new(Color.FromRgb(18, 138, 72));
     private static readonly SolidColorBrush NegativeBrush = new(Color.FromRgb(245, 84, 92));
+    private static readonly SolidColorBrush NegativeLightTaskbarBrush = new(Color.FromRgb(204, 42, 52));
     private static readonly SolidColorBrush AccentBrush = new(Color.FromRgb(82, 158, 255));
     private static readonly SolidColorBrush GoldBrush = new(Color.FromRgb(245, 194, 61));
     private static readonly SolidColorBrush SubtleBrush = new(Color.FromRgb(152, 152, 164));
     private static readonly SolidColorBrush CardBgBrush = new(Color.FromArgb(16, 255, 255, 255));
+
+    private static readonly SolidColorBrush IslandBlackBrush = new(Color.FromRgb(0, 0, 0));
+    private static readonly SolidColorBrush IslandDarkPanelBrush = new(Color.FromRgb(10, 10, 14));
+    private static readonly SolidColorBrush IslandBorderBrush = new(Color.FromArgb(36, 255, 255, 255));
+    private static readonly SolidColorBrush TransparentHitBrush = new(Color.FromArgb(1, 0, 0, 0));
+    private static readonly DropShadowEffect PanelShadow = new()
+    {
+        Color = Colors.Black,
+        BlurRadius = 24,
+        ShadowDepth = 4,
+        Opacity = 0.45
+    };
 
     public TaskbarIslandWindow(AppState state)
     {
@@ -53,7 +69,7 @@ public partial class TaskbarIslandWindow : Window
                 _state.CollapseIsland();
         };
 
-        // Keep pill reliably above Windows Taskbar & fullscreen windows
+        // Keep overlay reliably above Windows Taskbar & fullscreen apps
         _topmostTimer.Interval = TimeSpan.FromSeconds(2);
         _topmostTimer.Tick += (_, _) =>
         {
@@ -75,6 +91,8 @@ public partial class TaskbarIslandWindow : Window
         _state.LayoutChanged += () => Dispatcher.Invoke(ApplyLayoutAndRender);
     }
 
+    private bool IsTopNotchMode => _state.Settings.DockPosition == TaskbarDockPosition.TopCenter;
+
     private void ApplyLayoutAndRender()
     {
         if (!_state.Settings.IsIslandVisible)
@@ -84,14 +102,21 @@ public partial class TaskbarIslandWindow : Window
         }
         if (!IsVisible) Show();
 
+        bool isTop = IsTopNotchMode;
+        bool isCompact = _state.Presentation == IslandPresentationState.Compact;
+
         var (w, h) = TargetContentSize();
         Width = Math.Max(w + 28, 520);
-        Height = Math.Max(h + 28, 456);
+        Height = Math.Max(h + 68, 476);
+
+        var pos = TaskbarInterop.ComputeWindowPosition(this, Width, Height, _state.Settings.DockPosition);
+        _lastTaskbarHeight = pos.TaskbarHeight;
+        Left = pos.Left;
+        Top = pos.Top;
 
         IslandShell.Width = w;
-        IslandShell.Height = h;
+        IslandShell.Height = isCompact && !isTop ? Math.Max(38, _lastTaskbarHeight - 4) : h;
 
-        bool isTop = _state.Settings.DockPosition == TaskbarDockPosition.TopCenter;
         IslandShell.VerticalAlignment = isTop ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         IslandShell.HorizontalAlignment = _state.Settings.DockPosition switch
         {
@@ -99,17 +124,55 @@ public partial class TaskbarIslandWindow : Window
             TaskbarDockPosition.TaskbarRight => HorizontalAlignment.Right,
             _ => HorizontalAlignment.Center
         };
-        IslandShell.Margin = new Thickness(12, isTop ? 4 : 12, 12, isTop ? 12 : 4);
-        IslandShell.CornerRadius = _state.Presentation switch
-        {
-            IslandPresentationState.Expanded => new CornerRadius(22),
-            IslandPresentationState.LiveAlert or IslandPresentationState.LiveNews => new CornerRadius(18),
-            _ => new CornerRadius(17)
-        };
 
-        var pos = TaskbarInterop.ComputeWindowPosition(this, Width, Height, _state.Settings.DockPosition);
-        Left = pos.Left;
-        Top = pos.Top;
+        if (isTop)
+        {
+            // Flush to top bezel (0 top margin!) like macOS Dynamic Island
+            IslandShell.Margin = new Thickness(12, 0, 12, 12);
+            if (isCompact)
+            {
+                // Tiny top notch tab — outer container transparent for generous hover area, inner 68x8 visual is pure black
+                IslandShell.Background = TransparentHitBrush;
+                IslandShell.BorderBrush = Brushes.Transparent;
+                IslandShell.BorderThickness = new Thickness(0);
+                IslandShell.CornerRadius = new CornerRadius(0);
+                IslandShell.Effect = null;
+            }
+            else
+            {
+                // Mac-style Dynamic Island dropping cleanly from top screen edge with NO top contour!
+                IslandShell.Background = IslandBlackBrush;
+                IslandShell.BorderBrush = _state.Presentation == IslandPresentationState.Expanded ? IslandBorderBrush : Brushes.Transparent;
+                IslandShell.BorderThickness = _state.Presentation == IslandPresentationState.Expanded ? new Thickness(1, 0, 1, 1) : new Thickness(0);
+                IslandShell.CornerRadius = new CornerRadius(0, 0, 22, 22);
+                IslandShell.Effect = PanelShadow;
+            }
+        }
+        else
+        {
+            if (isCompact)
+            {
+                // Native transparent Windows Taskbar integration: matches Taskbar color directly!
+                IslandShell.Margin = new Thickness(4, 0, 4, 2);
+                IslandShell.Background = _isPointerOver
+                    ? new SolidColorBrush(TaskbarInterop.IsWindowsTaskbarLightTheme() ? Color.FromArgb(18, 0, 0, 0) : Color.FromArgb(20, 255, 255, 255))
+                    : TransparentHitBrush;
+                IslandShell.BorderBrush = Brushes.Transparent;
+                IslandShell.BorderThickness = new Thickness(0);
+                IslandShell.CornerRadius = new CornerRadius(6);
+                IslandShell.Effect = null;
+            }
+            else
+            {
+                // Expanded panel / live banner pops cleanly UPWARD right above the Windows Taskbar
+                IslandShell.Margin = new Thickness(10, 10, 10, _lastTaskbarHeight + 8);
+                IslandShell.Background = IslandDarkPanelBrush;
+                IslandShell.BorderBrush = IslandBorderBrush;
+                IslandShell.BorderThickness = new Thickness(1);
+                IslandShell.CornerRadius = new CornerRadius(20);
+                IslandShell.Effect = PanelShadow;
+            }
+        }
 
         TaskbarInterop.KeepAboveTaskbar(this);
         RenderCurrentState();
@@ -118,89 +181,131 @@ public partial class TaskbarIslandWindow : Window
     private (double Width, double Height) TargetContentSize()
     {
         double userDelta = Math.Clamp(_state.Settings.CompactWidthOffset, -40, 220);
-        return _state.Presentation switch
+
+        if (_state.Presentation == IslandPresentationState.Expanded)
+            return (488, 412);
+        if (_state.Presentation == IslandPresentationState.LiveAlert)
+            return (416, 84);
+        if (_state.Presentation == IslandPresentationState.LiveNews)
+            return (446, 94);
+
+        // Compact state
+        if (IsTopNotchMode)
         {
-            IslandPresentationState.Expanded => (488, 412),
-            IslandPresentationState.LiveAlert => (416, 82),
-            IslandPresentationState.LiveNews => (444, 92),
-            _ => _state.Settings.CompactMode switch
-            {
-                CompactDisplayMode.Minimal => (124, 34),
-                CompactDisplayMode.PortfolioSummary => (Math.Clamp(258 + userDelta, 200, 480), 34),
-                CompactDisplayMode.PinnedAsset => (Math.Clamp(276 + userDelta, 210, 480), 34),
-                _ => _state.Settings.ListTransitionStyle == ListTransitionStyle.Marquee
-                    ? (Math.Clamp(356 + userDelta, 240, 560), 34)
-                    : (Math.Clamp(282 + userDelta, 210, 480), 34)
-            }
+            // Generous invisible hover pad around the tiny 68x8 top notch tab
+            return (104, 16);
+        }
+
+        // Transparent 2-line Taskbar widget sizing
+        return _state.Settings.CompactMode switch
+        {
+            CompactDisplayMode.Minimal => (98, 42),
+            CompactDisplayMode.PortfolioSummary => (Math.Clamp(142 + userDelta, 112, 360), 42),
+            CompactDisplayMode.PinnedAsset => (Math.Clamp(156 + userDelta, 118, 360), 42),
+            _ => _state.Settings.ListTransitionStyle == ListTransitionStyle.Marquee
+                ? (Math.Clamp(260 + userDelta, 170, 520), 42)
+                : (Math.Clamp(156 + userDelta, 118, 360), 42)
         };
     }
 
     private void RenderCurrentState()
     {
-        CompactView.Visibility = _state.Presentation == IslandPresentationState.Compact ? Visibility.Visible : Visibility.Collapsed;
+        bool isCompact = _state.Presentation == IslandPresentationState.Compact;
+        bool showTopTab = isCompact && IsTopNotchMode;
+        bool showTaskbarCompact = isCompact && !IsTopNotchMode;
+
+        TopNotchTabView.Visibility = showTopTab ? Visibility.Visible : Visibility.Collapsed;
+        CompactView.Visibility = showTaskbarCompact ? Visibility.Visible : Visibility.Collapsed;
         BannerView.Visibility = _state.Presentation is IslandPresentationState.LiveAlert or IslandPresentationState.LiveNews ? Visibility.Visible : Visibility.Collapsed;
         ExpandedView.Visibility = _state.Presentation == IslandPresentationState.Expanded ? Visibility.Visible : Visibility.Collapsed;
 
-        switch (_state.Presentation)
+        if (showTopTab)
         {
-            case IslandPresentationState.Compact:
-                RenderCompact();
-                break;
-            case IslandPresentationState.LiveAlert:
-                RenderAlertBanner();
-                break;
-            case IslandPresentationState.LiveNews:
-                RenderNewsBanner();
-                break;
-            case IslandPresentationState.Expanded:
-                RenderExpanded();
-                break;
+            RenderTopNotchTab();
+        }
+        else if (showTaskbarCompact)
+        {
+            RenderTaskbarCompact();
+        }
+        else if (_state.Presentation == IslandPresentationState.LiveAlert)
+        {
+            RenderAlertBanner();
+        }
+        else if (_state.Presentation == IslandPresentationState.LiveNews)
+        {
+            RenderNewsBanner();
+        }
+        else if (_state.Presentation == IslandPresentationState.Expanded)
+        {
+            RenderExpanded();
         }
     }
 
-    // MARK: - Compact View
+    // MARK: - 1A. Tiny Top-Center Notch Tab
 
-    private void RenderCompact()
+    private void RenderTopNotchTab()
+    {
+        var summary = _state.PortfolioSummary;
+        TopNotchIndicator.Background = summary.IsDailyPositive ? PositiveBrush : NegativeBrush;
+    }
+
+    // MARK: - 1B. Native Transparent 2-Line Windows Taskbar Widget
+
+    private void RenderTaskbarCompact()
     {
         var mode = _state.Settings.CompactMode;
         var lang = _state.Lang;
+        bool isLightTaskbar = TaskbarInterop.IsWindowsTaskbarLightTheme();
+
+        var primaryTextBrush = isLightTaskbar
+            ? new SolidColorBrush(Color.FromRgb(24, 24, 28))
+            : Brushes.White;
+        var secondaryTextBrush = isLightTaskbar
+            ? new SolidColorBrush(Color.FromRgb(92, 92, 100))
+            : new SolidColorBrush(Color.FromRgb(200, 200, 210));
+        var posColor = isLightTaskbar ? PositiveLightTaskbarBrush : PositiveBrush;
+        var negColor = isLightTaskbar ? NegativeLightTaskbarBrush : NegativeBrush;
 
         bool useMarquee = mode.UsesListFlow() && _state.Settings.ListTransitionStyle == ListTransitionStyle.Marquee;
         MarqueeCanvas.Visibility = useMarquee ? Visibility.Visible : Visibility.Collapsed;
-        CompactStaticGrid.Visibility = useMarquee ? Visibility.Collapsed : Visibility.Visible;
+        CompactStaticStack.Visibility = useMarquee ? Visibility.Collapsed : Visibility.Visible;
 
         if (useMarquee)
         {
-            RebuildMarqueeIfNeeded();
+            RebuildMarqueeIfNeeded(isLightTaskbar);
             return;
         }
 
         CompactBadgeText.Visibility = Visibility.Collapsed;
-        CompactPriceText.Visibility = Visibility.Visible;
-        CompactPercentBadge.Visibility = Visibility.Visible;
+        CompactTopPriceText.Visibility = Visibility.Visible;
+        CompactStatusDot.Visibility = Visibility.Visible;
+        CompactBottomChangeText.Visibility = Visibility.Visible;
+        CompactTopPrimaryText.Foreground = primaryTextBrush;
+        CompactTopPriceText.Foreground = secondaryTextBrush;
 
         if (mode == CompactDisplayMode.Minimal)
         {
             var summary = _state.PortfolioSummary;
-            CompactStatusDot.Fill = summary.IsDailyPositive ? PositiveBrush : NegativeBrush;
-            CompactLeftText.Text = "InvestIsland";
-            CompactPriceText.Visibility = Visibility.Collapsed;
-            CompactPercentBadge.Visibility = Visibility.Collapsed;
+            var color = summary.IsDailyPositive ? posColor : negColor;
+            CompactTopPrimaryText.Text = "InvestIsland";
+            CompactTopPriceText.Text = "";
+            CompactStatusDot.Fill = color;
+            CompactBottomChangeText.Text = MarketFormatting.FormatPercent(summary.DailyPnLPercent, true, lang);
+            CompactBottomChangeText.Foreground = color;
             return;
         }
 
         if (mode == CompactDisplayMode.PortfolioSummary)
         {
             var summary = _state.PortfolioSummary;
-            var color = summary.IsDailyPositive ? PositiveBrush : NegativeBrush;
-            CompactStatusDot.Fill = color;
-            CompactLeftText.Text = _state.Settings.PrivacyMode
+            var color = summary.IsDailyPositive ? posColor : negColor;
+            CompactTopPrimaryText.Text = _state.Settings.PrivacyMode
                 ? MarketFormatting.MaskedCurrency(summary.BaseCurrency)
                 : MarketFormatting.FormatPrice(summary.TotalValue, summary.BaseCurrency, compact: true, lang: lang);
-            CompactPriceText.Text = "";
-            CompactPercentText.Text = (summary.IsDailyPositive ? "▲ " : "▼ ") + MarketFormatting.FormatPercent(summary.DailyPnLPercent, true, lang);
-            CompactPercentText.Foreground = color;
-            CompactPercentBadge.Background = new SolidColorBrush(Color.FromArgb(36, color.Color.R, color.Color.G, color.Color.B));
+            CompactTopPriceText.Text = "";
+            CompactStatusDot.Fill = color;
+            CompactBottomChangeText.Text = (summary.IsDailyPositive ? "▲ " : "▼ ") + MarketFormatting.FormatPercent(summary.DailyPnLPercent, true, lang);
+            CompactBottomChangeText.Foreground = color;
             return;
         }
 
@@ -217,43 +322,39 @@ public partial class TaskbarIslandWindow : Window
             CompactBadgeText.Text = "⚡";
             CompactBadgeText.Visibility = Visibility.Visible;
         }
-        else if (mode == CompactDisplayMode.PinnedAsset)
-        {
-            CompactBadgeText.Text = "●";
-            CompactBadgeText.Visibility = Visibility.Collapsed;
-        }
 
         var symbolKey = item?.Symbol ?? "";
         if (mode.UsesListFlow() && _state.Settings.ListTransitionStyle == ListTransitionStyle.Fade && symbolKey != _lastFadeSymbol)
         {
             _lastFadeSymbol = symbolKey;
-            var fade = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(380));
-            CompactStaticGrid.BeginAnimation(OpacityProperty, fade);
+            var fade = new DoubleAnimation(0.2, 1.0, TimeSpan.FromMilliseconds(380));
+            CompactStaticStack.BeginAnimation(OpacityProperty, fade);
         }
 
-        CompactLeftText.Text = item?.DisplaySymbol ?? "InvestIsland";
+        // Top line: Symbol + Price | Bottom line: Colored arrow + % Change
+        CompactTopPrimaryText.Text = item?.DisplaySymbol ?? "InvestIsland";
         if (item is not null && _state.Quotes.TryGetValue(item.Symbol, out var quote))
         {
-            var color = quote.IsPositive ? PositiveBrush : NegativeBrush;
+            var color = quote.IsPositive ? posColor : negColor;
+            CompactTopPriceText.Text = MarketFormatting.FormatPrice(quote.Price, quote.Currency, compact: true, lang: lang);
             CompactStatusDot.Fill = color;
-            CompactPriceText.Text = MarketFormatting.FormatPrice(quote.Price, quote.Currency, compact: true, lang: lang);
-            CompactPercentText.Text = MarketFormatting.FormatPercent(quote.ChangePercent, true, lang);
-            CompactPercentText.Foreground = color;
-            CompactPercentBadge.Background = new SolidColorBrush(Color.FromArgb(36, color.Color.R, color.Color.G, color.Color.B));
+            CompactBottomChangeText.Text = (quote.IsPositive ? "▲ " : "▼ ") + MarketFormatting.FormatPercent(quote.ChangePercent, true, lang);
+            CompactBottomChangeText.Foreground = color;
         }
         else
         {
+            CompactTopPriceText.Text = "";
             CompactStatusDot.Fill = SubtleBrush;
-            CompactPriceText.Text = _state.T("Yükleniyor...", "Loading...");
-            CompactPercentBadge.Visibility = Visibility.Collapsed;
+            CompactBottomChangeText.Text = _state.T("Yükleniyor...", "Loading...");
+            CompactBottomChangeText.Foreground = secondaryTextBrush;
         }
     }
 
-    private void RebuildMarqueeIfNeeded()
+    private void RebuildMarqueeIfNeeded(bool isLightTaskbar)
     {
         var items = _state.ActiveListItems;
         var lang = _state.Lang;
-        var sig = string.Join("|", items.Select(i =>
+        var sig = $"{isLightTaskbar}|" + string.Join("|", items.Select(i =>
         {
             _state.Quotes.TryGetValue(i.Symbol, out var q);
             return $"{i.Symbol}:{q?.Price:0.##}:{q?.ChangePercent:0.##}:{lang}";
@@ -261,31 +362,67 @@ public partial class TaskbarIslandWindow : Window
         if (sig == _lastMarqueeSignature && _marqueeStripWidth > 0) return;
         _lastMarqueeSignature = sig;
 
-        PopulateMarqueeStrip(MarqueeStrip1, items, lang);
-        PopulateMarqueeStrip(MarqueeStrip2, items, lang);
+        PopulateMarqueeStrip(MarqueeStrip1, items, lang, isLightTaskbar);
+        PopulateMarqueeStrip(MarqueeStrip2, items, lang, isLightTaskbar);
 
-        MarqueeStrip1.Measure(new Size(double.PositiveInfinity, 34));
+        MarqueeStrip1.Measure(new Size(double.PositiveInfinity, 40));
         _marqueeStripWidth = Math.Max(120, MarqueeStrip1.DesiredSize.Width + 24);
     }
 
-    private void PopulateMarqueeStrip(StackPanel panel, IReadOnlyList<WatchlistItem> items, ResolvedLanguage lang)
+    private void PopulateMarqueeStrip(StackPanel panel, IReadOnlyList<WatchlistItem> items, ResolvedLanguage lang, bool isLightTaskbar)
     {
         panel.Children.Clear();
+        var primaryBrush = isLightTaskbar ? new SolidColorBrush(Color.FromRgb(24, 24, 28)) : Brushes.White;
+        var secondaryBrush = isLightTaskbar ? new SolidColorBrush(Color.FromRgb(92, 92, 100)) : new SolidColorBrush(Color.FromRgb(198, 198, 208));
+        var posColor = isLightTaskbar ? PositiveLightTaskbarBrush : PositiveBrush;
+        var negColor = isLightTaskbar ? NegativeLightTaskbarBrush : NegativeBrush;
+
         foreach (var item in items)
         {
             _state.Quotes.TryGetValue(item.Symbol, out var quote);
             var isPos = quote?.IsPositive ?? true;
-            var color = isPos ? PositiveBrush : NegativeBrush;
+            var color = isPos ? posColor : negColor;
 
-            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) };
-            row.Children.Add(new Ellipse { Width = 5.5, Height = 5.5, Fill = color, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(new TextBlock { Text = item.DisplaySymbol, Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 11, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
+            // Native 2-line stacked ticker block: Symbol + Price on top, Change on bottom
+            var cell = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 22, 0)
+            };
+
+            var topLine = new StackPanel { Orientation = Orientation.Horizontal };
+            topLine.Children.Add(new TextBlock
+            {
+                Text = item.DisplaySymbol,
+                Foreground = primaryBrush,
+                FontWeight = FontWeights.SemiBold,
+                FontSize = 11.5
+            });
             if (quote is not null)
             {
-                row.Children.Add(new TextBlock { Text = MarketFormatting.FormatPrice(quote.Price, quote.Currency, true, lang), Foreground = new SolidColorBrush(Color.FromRgb(220, 220, 228)), FontWeight = FontWeights.SemiBold, FontSize = 10.5, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
-                row.Children.Add(new TextBlock { Text = MarketFormatting.FormatPercent(quote.ChangePercent, true, lang), Foreground = color, FontWeight = FontWeights.Bold, FontSize = 10, VerticalAlignment = VerticalAlignment.Center });
+                topLine.Children.Add(new TextBlock
+                {
+                    Text = MarketFormatting.FormatPrice(quote.Price, quote.Currency, true, lang),
+                    Foreground = secondaryBrush,
+                    FontSize = 10.5,
+                    Margin = new Thickness(5, 0.5, 0, 0)
+                });
             }
-            panel.Children.Add(row);
+            cell.Children.Add(topLine);
+
+            var bottomLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 0) };
+            bottomLine.Children.Add(new Ellipse { Width = 5, Height = 5, Fill = color, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
+            bottomLine.Children.Add(new TextBlock
+            {
+                Text = quote is not null ? (isPos ? "▲ " : "▼ ") + MarketFormatting.FormatPercent(quote.ChangePercent, true, lang) : "—",
+                Foreground = color,
+                FontWeight = FontWeights.Bold,
+                FontSize = 10
+            });
+            cell.Children.Add(bottomLine);
+
+            panel.Children.Add(cell);
         }
     }
 
@@ -339,7 +476,6 @@ public partial class TaskbarIslandWindow : Window
     {
         var lang = _state.Lang;
 
-        // Tabs
         TabButtonsPanel.Children.Clear();
         var tabs = new (IslandTab Tab, string Label)[]
         {
@@ -371,7 +507,6 @@ public partial class TaskbarIslandWindow : Window
             TabButtonsPanel.Children.Add(btn);
         }
 
-        // Quick mode ribbon
         QuickModePanel.Children.Clear();
         var quickModes = new (CompactDisplayMode Mode, string Label)[]
         {
@@ -438,7 +573,6 @@ public partial class TaskbarIslandWindow : Window
             }
         }
 
-        // Body content
         ExpandedContentPanel.Children.Clear();
         if (!string.IsNullOrEmpty(_state.DetailSymbol))
             BuildAssetDetail(_state.DetailSymbol);
@@ -451,7 +585,6 @@ public partial class TaskbarIslandWindow : Window
         else
             BuildAlertsTab();
 
-        // Footer
         if (_state.Quotes.TryGetValue(PopularSymbols.UsdTrySymbol, out var usd))
             FooterFxText.Text = $"USD/TRY {MarketFormatting.FormatPrice(usd.Price, AssetCurrency.TRY, false, lang)}";
         else
@@ -481,7 +614,6 @@ public partial class TaskbarIslandWindow : Window
         var lang = _state.Lang;
         bool privacy = _state.Settings.PrivacyMode;
 
-        // Hero card
         var hero = new Border
         {
             Background = CardBgBrush,
@@ -840,7 +972,6 @@ public partial class TaskbarIslandWindow : Window
         }
         ExpandedContentPanel.Children.Add(top);
 
-        // Chart card
         var chartCard = new Border { Background = CardBgBrush, CornerRadius = new CornerRadius(11), Padding = new Thickness(12), Margin = new Thickness(0, 0, 0, 10) };
         var chartStack = new StackPanel();
 
@@ -874,7 +1005,6 @@ public partial class TaskbarIslandWindow : Window
         chartCard.Child = chartStack;
         ExpandedContentPanel.Children.Add(chartCard);
 
-        // Quick action row
         var actions = new Grid();
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
@@ -1008,9 +1138,19 @@ public partial class TaskbarIslandWindow : Window
     {
         _isPointerOver = true;
         _hoverCloseTimer.Stop();
-        if (_state.Presentation == IslandPresentationState.Compact && _state.Settings.HoverToExpand)
+
+        // Subtle Windows 11 native hover tint on transparent taskbar pill
+        if (_state.Presentation == IslandPresentationState.Compact && !IsTopNotchMode)
         {
-            _hoverOpenTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(_state.Settings.HoverDelayMs, 60, 500));
+            IslandShell.Background = new SolidColorBrush(
+                TaskbarInterop.IsWindowsTaskbarLightTheme()
+                    ? Color.FromArgb(18, 0, 0, 0)
+                    : Color.FromArgb(20, 255, 255, 255));
+        }
+
+        if (_state.Presentation == IslandPresentationState.Compact && (_state.Settings.HoverToExpand || IsTopNotchMode))
+        {
+            _hoverOpenTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(_state.Settings.HoverDelayMs, 60, 450));
             _hoverOpenTimer.Start();
         }
     }
@@ -1019,6 +1159,12 @@ public partial class TaskbarIslandWindow : Window
     {
         _isPointerOver = false;
         _hoverOpenTimer.Stop();
+
+        if (_state.Presentation == IslandPresentationState.Compact && !IsTopNotchMode)
+        {
+            IslandShell.Background = TransparentHitBrush;
+        }
+
         if (_state.Presentation == IslandPresentationState.Expanded)
         {
             _hoverCloseTimer.Interval = TimeSpan.FromMilliseconds(320);
