@@ -10,5 +10,11 @@ macos/.swiftpm/
 *.xcworkspace/xcuserdata/
 DerivedData/
 
-# Build outputs (upload dist/InvestIsland-Installer.dmg via GitHub Releases)
+# Build outputs (upload installers via GitHub Releases)
 dist/
+
+# Windows / .NET / Visual Studio
+windows/**/bin/
+windows/**/obj/
+.vs/
+*.user

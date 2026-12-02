@@ -1,0 +1,59 @@
+<Window x:Class="InvestIsland.App.Views.SetupWizardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="InvestIsland"
+        Width="700"
+        Height="680"
+        MinWidth="660"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#F5F5F7"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,0,0,1" Padding="24,18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Image Grid.Column="0" Source="pack://application:,,,/Assets/InvestIslandLogo.png" Width="46" Height="46" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderTitle" Text="InvestIsland Kurulumu" FontSize="20" FontWeight="SemiBold" Foreground="#1D1D1F"/>
+                    <TextBlock x:Name="HeaderSubtitle" Text="Görev çubuğunda ne görmek istediğini, haber kaynaklarını ve veri sağlayıcını seç." FontSize="12" Foreground="#6E6E73" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="LangTrBtn" Content="TR" Width="38" Height="28" Margin="0,0,4,0" BorderThickness="1" Cursor="Hand" Click="LangTrBtn_Click"/>
+                    <Button x:Name="LangEnBtn" Content="EN" Width="38" Height="28" BorderThickness="1" Cursor="Hand" Click="LangEnBtn_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Scrollable Setup Content -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,18">
+            <StackPanel x:Name="ContentStack"/>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#E5E5EA" BorderThickness="0,1,0,0" Padding="24,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FooterHint" Grid.Column="0" Text="" FontSize="11.5" Foreground="#6E6E73" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                <Button x:Name="FinishBtn" Grid.Column="1" Content="InvestIsland'ı Başlat" Background="#1D1D1F" Foreground="White" FontWeight="SemiBold" FontSize="13" Padding="20,9" BorderThickness="0" Cursor="Hand" Click="FinishBtn_Click"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

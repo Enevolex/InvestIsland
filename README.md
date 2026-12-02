@@ -10,18 +10,23 @@
 
 # InvestIsland
 
-**macOS Dinamik Ada (Dynamic Island) için canlı borsa, kripto, döviz/emtia, haber ve portföy takip uygulaması.**
+**macOS Dinamik Ada & Windows Görev Çubuğu için canlı borsa, kripto, döviz/emtia, haber ve portföy takip uygulaması.**
 
 <p>
   <img src="https://img.shields.io/badge/macOS-14%2B-1D1D1F?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+" />
-  <img src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
-  <img src="https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-0A84FF?style=flat-square" alt="SwiftUI + AppKit" />
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10/11" />
+  <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
+  <img src="https://img.shields.io/badge/Windows-.NET%208%20WPF-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8 WPF" />
   <img src="https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e%20%2F%20English-188C4B?style=flat-square" alt="Turkish & English" />
 </p>
 
 <p>
   <a href="https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg">
-    <img src="https://img.shields.io/badge/macOS%20Kurulum%20Dosyas%C4%B1n%C4%B1%20%C4%B0ndir-(.dmg)-1D1D1F?style=for-the-badge&logo=apple&logoColor=white" alt="InvestIsland DMG İndir" />
+    <img src="https://img.shields.io/badge/macOS%20%C4%B0ndir-(.dmg)-1D1D1F?style=for-the-badge&logo=apple&logoColor=white" alt="InvestIsland macOS DMG İndir" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Setup.exe">
+    <img src="https://img.shields.io/badge/Windows%20%C4%B0ndir-(.exe)-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="InvestIsland Windows Setup İndir" />
   </a>
 </p>
 
@@ -94,48 +99,42 @@
 
 ## Kurulum
 
-### 1. Hazır DMG Kurulum Dosyası (Önerilen)
+### 1. Hazır Kurulum Dosyaları (Önerilen)
 
-- 👉 **[InvestIsland-Installer.dmg İndir (Son Sürüm)](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg)**
-- Tüm sürümler: [GitHub Releases](https://github.com/Enevolex/InvestIsland/releases/latest)
-
-İndirdiğin `.dmg` dosyasını açıp **InvestIsland** uygulamasını `Applications` klasörüne sürüklemen yeterli.
+- **macOS:** 👉 [InvestIsland-Installer.dmg İndir](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Installer.dmg) *(açıp `Applications` klasörüne sürükle)*
+- **Windows 10 / 11:** 👉 [InvestIsland-Setup.exe İndir](https://github.com/Enevolex/InvestIsland/releases/latest/download/InvestIsland-Setup.exe) *(görev çubuğunda sağ, sol veya üst ortada çalışır)*
+- Tüm sürümler & taşınabilir sürümler: [GitHub Releases](https://github.com/Enevolex/InvestIsland/releases/latest) & [GitHub Actions](https://github.com/Enevolex/InvestIsland/actions)
 
 ### 2. Kaynak Koddan Derleme
 
-Gereksinimler: **macOS 14+** ve **Swift 6** (Xcode veya Apple Command Line Tools).
-
+**macOS (macOS 14+ & Swift 6):**
 ```bash
-# Uygulamayı derle ve dist/InvestIsland.app oluştur
 ./scripts/build_app.sh
-
-# Apple minimalist dist/InvestIsland-Installer.dmg kurulum paketini üret
 ./scripts/build_dmg.sh
-
-# Uygulamayı çalıştır
 open "dist/InvestIsland.app"
 ```
 
-### Çekirdek Testleri Çalıştırma
-
-```bash
-swift run --package-path macos BorsaIslandSelfTest
+**Windows (Windows 10/11 & .NET 8 SDK):**
+```powershell
+dotnet test windows\InvestIsland.Core.Tests\InvestIsland.Core.Tests.csproj
+dotnet publish windows\InvestIsland.App\InvestIsland.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist\win-x64
 ```
 
 ---
 
-## Proje Yapısı & Windows Yol Haritası
+## Proje Yapısı
 
 ```text
-├── assets/          # Uygulama logosu, AppIcon.icns ve DMG kurulum tasarımı
+├── assets/          # Uygulama logosu, AppIcon.icns, AppIcon.ico ve DMG kurulum tasarımı
 ├── docs/            # README animasyonlu SVG ve arayüz önizlemeleri
 ├── macos/           # Native macOS uygulaması (SwiftUI + AppKit · TR/EN)
-│   └── Sources/
-│       ├── BorsaIslandCore/       # Saf Swift veri modelleri, API, RSS, portföy & alarm motoru
-│       ├── BorsaIsland/           # Dynamic Island NSPanel, SwiftUI arayüzü ve Sihirbaz
-│       └── BorsaIslandSelfTest/   # 48 doğrulamalı çekirdek test paketi
-├── shared/          # İleride Windows sürümüyle ortak JSON şemaları ve popüler semboller
-└── scripts/         # .app ve .dmg paketleme betikleri
+├── windows/         # Native Windows Görev Çubuğu uygulaması (.NET 8 WPF + Win32 · TR/EN)
+│   ├── InvestIsland.Core/         # Saf C# veri modelleri, API, RSS, portföy & alarm motoru
+│   ├── InvestIsland.App/          # Taskbar Dynamic Island penceresi, Sistem Tepsisi & Sihirbaz
+│   ├── InvestIsland.Core.Tests/   # xUnit çekirdek test paketi
+│   └── installer/                 # Inno Setup (InvestIsland-Setup.exe) betiği
+├── shared/          # Mac & Windows ortak JSON şemaları ve popüler semboller
+└── .github/workflows/             # Otomatik Windows derleme & kurulum paketi CI/CD
 ```
 
-Kullanıcı verileri `~/Library/Application Support/InvestIsland/` altında standart JSON dosyaları (`portfolio.json`, `watchlist.json`, `alerts.json`, `settings.json`) olarak saklanır; ileride geliştirilecek **Windows** istemcisiyle birebir uyumludur.
+Kullanıcı verileri macOS'ta `~/Library/Application Support/InvestIsland/`, Windows'ta `%APPDATA%\InvestIsland\` altında aynı standart JSON formatında saklanır.
