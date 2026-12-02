@@ -3,12 +3,65 @@ import Foundation
 public final class MarketNewsService: Sendable {
     private let session: URLSession
 
+    /// Tier-1 central bank & macroeconomic shock catalysts (never generic words like "borsa" or "dolar").
+    private static let macroShockKeywords: [String] = [
+        "faiz kararı", "faiz indirimi", "faiz artırımı", "politika faizi", "tcmb faiz",
+        "merkez bankası faiz", "enflasyon verisi", "enflasyon açıklandı", "tüfe verisi",
+        "kredi notu", "not artışı", "not indirimi", "fitch", "moody's", "devalüasyon",
+        "devre kesici", "circuit breaker", "fed rate", "rate cut", "rate hike", "fomc",
+        "cpi report", "inflation report", "interest rate decision", "tariff shock", "recession"
+    ]
+
+    /// High-impact corporate & market catalysts for individual assets & breaking moves.
     private static let highImpactKeywords: [String] = [
-        "fed", "fomc", "inflation", "enflasyon", "faiz", "tcmb", "rate", "cut", "hike",
-        "earnings", "bilanço", "temettü", "dividend", "merger", "acquisition", "sec",
-        "etf", "rally", "plunge", "surge", "crash", "record", "rekora", "rekor", "tariffs",
-        "gdp", "cpi", "ppi", "jobs", "gold", "altın", "bitcoin", "breaking", "son dakika",
-        "bist", "dolar", "merkez bankası", "ekonomi", "borsa", "yükseliş", "düşüş"
+        "faiz kararı", "faiz indirimi", "faiz artırımı", "politika faizi", "tcmb faiz",
+        "merkez bankası faiz", "enflasyon verisi", "enflasyon açıklandı", "tüfe", "üfe",
+        "kredi notu", "not artışı", "not indirimi", "fitch", "moody's", "devre kesici",
+        "bilanço", "finansal sonuç", "temettü", "bedelsiz", "sermaye artırımı", "halka arz",
+        "satın alma", "birleşme", "kap bildirimi", "tavan", "taban", "çöküş", "sert düşüş",
+        "sert yükseliş", "tarihi zirve", "rekor kırdı", "son dakika", "iflas",
+        "fed rate", "rate cut", "rate hike", "fomc", "earnings", "quarterly results",
+        "dividend", "stock split", "acquisition", "merger", "buyout", "bankruptcy",
+        "etf approval", "sec approves", "sec sues", "circuit breaker", "plunge", "crash",
+        "surges", "soars", "all-time high", "breaking:", "ipo", "guidance cut", "guidance raise"
+    ]
+
+    /// Common Turkish & global aliases so matching works even when news uses company names instead of ticker codes.
+    private static let symbolAliases: [String: [String]] = [
+        "THYAO": ["thyao", "türk hava yolları", "turk hava yollari", "thy"],
+        "ASELS": ["asels", "aselsan"],
+        "GARAN": ["garan", "garanti bbva", "garanti bankası"],
+        "AKBNK": ["akbnk", "akbank"],
+        "ISCTR": ["isctr", "iş bankası", "is bankasi"],
+        "YKBNK": ["ykbnk", "yapı kredi", "yapi kredi"],
+        "KCHOL": ["kchol", "koç holding", "koc holding"],
+        "SAHOL": ["sahol", "sabancı holding", "sabanci holding"],
+        "TUPRS": ["tuprs", "tüpraş", "tupras"],
+        "SISE": ["sise", "şişecam", "sisecam"],
+        "BIMAS": ["bimas", "bim birleşik"],
+        "EREGL": ["eregl", "erdemir", "ereğli demir"],
+        "FROTO": ["froto", "ford otosan"],
+        "TOASO": ["toaso", "tofaş", "tofas"],
+        "SASA": ["sasa polyester", "sasa"],
+        "HEKTS": ["hekts", "hektaş", "hektas"],
+        "TCELL": ["tcell", "turkcell"],
+        "XU100": ["bist 100", "bist100", "xu100"],
+        "AAPL": ["aapl", "apple"],
+        "NVDA": ["nvda", "nvidia"],
+        "MSFT": ["msft", "microsoft"],
+        "TSLA": ["tsla", "tesla"],
+        "AMZN": ["amzn", "amazon"],
+        "GOOGL": ["googl", "alphabet", "google"],
+        "META": ["meta platforms", "facebook", "meta"],
+        "AMD": ["amd", "advanced micro"],
+        "BTC": ["btc", "bitcoin"],
+        "ETH": ["eth", "ethereum"],
+        "SOL": ["solana"],
+        "XRP": ["xrp", "ripple"],
+        "GR.ALTIN": ["gram altın", "ons altın", "altın fiyatları", "altın rekor", "gold"],
+        "ALTIN": ["ons altın", "gram altın", "altın fiyatları", "gold"],
+        "USD/TRY": ["dolar/tl", "usd/try", "dolar kuru"],
+        "EUR/TRY": ["euro/tl", "eur/try", "euro kuru"]
     ]
 
     public init(session: URLSession? = nil) {
@@ -28,6 +81,8 @@ public final class MarketNewsService: Sendable {
 
     public func fetchNews(
         symbols: [String],
+        assetNames: [String] = [],
+        customKeywords: String = "",
         scope: NewsScope,
         sources: [NewsSource] = NewsSource.defaultSources
     ) async -> [MarketNewsItem] {
@@ -39,8 +94,8 @@ public final class MarketNewsService: Sendable {
                 if source == .yahooFinance {
                     let queries: [String]
                     switch scope {
-                    case .myAssets:
-                        let filtered = Array(symbols.filter { $0 != PopularSymbols.gramGoldSymbol }.prefix(5))
+                    case .myAssets, .myAssetsAndMacro:
+                        let filtered = Array(symbols.filter { $0 != PopularSymbols.gramGoldSymbol }.prefix(6))
                         queries = filtered.isEmpty ? ["AAPL", "BTC-USD"] : filtered
                     case .allMarkets:
                         let base = ["BIST", "AAPL", "NVDA", "BTC-USD", "GC=F", "Federal Reserve"]
@@ -64,23 +119,33 @@ public final class MarketNewsService: Sendable {
             }
         }
 
-        // If user selected "myAssets" scope, prioritize/filter RSS items matching user assets when available
-        let filtered: [MarketNewsItem]
-        if scope == .myAssets && !symbols.isEmpty {
-            let cleanTokens = Set(symbols.map { PopularSymbols.cleanDisplaySymbol(for: $0).lowercased() })
-            let matching = collected.filter { item in
-                if let sym = item.relatedSymbol?.lowercased(), cleanTokens.contains(sym) {
-                    return true
-                }
-                let lowerTitle = item.title.lowercased()
-                return cleanTokens.contains { $0.count >= 3 && lowerTitle.contains($0) }
-            }
-            filtered = matching.isEmpty ? collected : matching
-        } else {
-            filtered = collected
+        let personalTokens = Self.buildPersonalizedTokens(
+            symbols: symbols,
+            assetNames: assetNames,
+            customKeywords: customKeywords
+        )
+
+        // Annotate personalized relevance on every item
+        let annotated: [MarketNewsItem] = collected.map { item in
+            var copy = item
+            copy.isPersonalizedMatch = Self.matchesPersonalizedTokens(item: item, tokens: personalTokens)
+            return copy
         }
 
-        // Deduplicate & sort newest first
+        // Filter feed according to user's selected scope
+        let filtered: [MarketNewsItem]
+        switch scope {
+        case .myAssets:
+            let matching = annotated.filter { $0.isPersonalizedMatch }
+            filtered = matching.isEmpty ? annotated.filter { $0.isImportant } : matching
+        case .myAssetsAndMacro:
+            let matching = annotated.filter { $0.isPersonalizedMatch || Self.isMacroShockHeadline($0.title) }
+            filtered = matching.isEmpty ? annotated : matching
+        case .allMarkets:
+            filtered = annotated
+        }
+
+        // Deduplicate & sort: personalized fresh headlines prioritized within same freshness band
         var seen = Set<String>()
         let unique = filtered.filter { item in
             let key = item.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -117,8 +182,102 @@ public final class MarketNewsService: Sendable {
     }
 
     public static func isHighImpactHeadline(_ title: String) -> Bool {
-        let lower = title.lowercased()
-        return highImpactKeywords.contains { lower.contains($0) }
+        let lower = title.lowercased(with: Locale(identifier: "tr_TR"))
+        return highImpactKeywords.contains { containsPhraseOrWord(lower, term: $0) }
+    }
+
+    public static func isMacroShockHeadline(_ title: String) -> Bool {
+        let lower = title.lowercased(with: Locale(identifier: "tr_TR"))
+        return macroShockKeywords.contains { containsPhraseOrWord(lower, term: $0) }
+    }
+
+    public static func buildPersonalizedTokens(
+        symbols: [String],
+        assetNames: [String],
+        customKeywords: String
+    ) -> Set<String> {
+        var tokens = Set<String>()
+        let trLocale = Locale(identifier: "tr_TR")
+
+        for sym in symbols {
+            let clean = PopularSymbols.cleanDisplaySymbol(for: sym)
+            let upper = clean.uppercased()
+            if clean.count >= 3 {
+                tokens.insert(clean.lowercased(with: trLocale))
+            }
+            if let aliases = symbolAliases[upper] {
+                for a in aliases { tokens.insert(a) }
+            }
+        }
+
+        let stopWords: Set<String> = ["inc", "corp", "corporation", "holding", "a.ş", "a.s", "group", "limited", "ltd", "bank", "bankası", "trust", "etf", "usd", "try", "eur", "the", "and"]
+        for name in assetNames {
+            let lowered = name.lowercased(with: trLocale).trimmingCharacters(in: .whitespacesAndNewlines)
+            if lowered.count >= 4 {
+                tokens.insert(lowered)
+            }
+            let words = lowered.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            for w in words where w.count >= 4 && !stopWords.contains(w) {
+                tokens.insert(w)
+            }
+        }
+
+        let customParts = customKeywords.components(separatedBy: CharacterSet(charactersIn: ",;\n"))
+        for part in customParts {
+            let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: trLocale)
+            if trimmed.count >= 2 {
+                tokens.insert(trimmed)
+            }
+        }
+
+        return tokens
+    }
+
+    public static func matchesPersonalizedTokens(item: MarketNewsItem, tokens: Set<String>) -> Bool {
+        guard !tokens.isEmpty else { return false }
+        let trLocale = Locale(identifier: "tr_TR")
+        if let rel = item.relatedSymbol?.lowercased(with: trLocale), tokens.contains(rel) {
+            return true
+        }
+        let titleLower = item.title.lowercased(with: trLocale)
+        return tokens.contains { containsPhraseOrWord(titleLower, term: $0) }
+    }
+
+    /// Strict notification eligibility gate so users ONLY get live popups for fresh, personally relevant or tier-1 critical news.
+    public static func shouldNotify(
+        item: MarketNewsItem,
+        scope: NewsScope,
+        now: Date = Date()
+    ) -> Bool {
+        // Ignore stale articles older than 45 minutes
+        if now.timeIntervalSince(item.publishedAt) > 45 * 60 {
+            return false
+        }
+
+        switch scope {
+        case .myAssets:
+            return item.isPersonalizedMatch && (item.isImportant || item.relatedSymbol != nil)
+        case .myAssetsAndMacro:
+            if item.isPersonalizedMatch {
+                return item.isImportant || item.relatedSymbol != nil
+            }
+            return isMacroShockHeadline(item.title)
+        case .allMarkets:
+            return item.isImportant
+        }
+    }
+
+    private static func containsPhraseOrWord(_ text: String, term: String) -> Bool {
+        guard !term.isEmpty else { return false }
+        if term.contains(" ") || term.contains("/") || term.contains("-") || term.contains(":") {
+            return text.contains(term)
+        }
+        // For short single-word tickers (<= 4 chars like "thy", "amd", "ipo", "tüfe"), enforce word boundaries
+        if term.count <= 4 {
+            let escaped = NSRegularExpression.escapedPattern(for: term)
+            return text.range(of: "(?<!\\p{L})\(escaped)(?!\\p{L})", options: .regularExpression) != nil
+        }
+        return text.contains(term)
     }
 
     public static func parseYahooNewsResponse(data: Data, fallbackSymbol: String? = nil) throws -> [MarketNewsItem] {

@@ -1,6 +1,6 @@
 ; InvestIsland Windows Installer (Inno Setup)
 #define MyAppName "InvestIsland"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "InvestIsland"
 #define MyAppURL "https://github.com/Enevolex/InvestIsland"
 #define MyAppExeName "InvestIsland.exe"

@@ -4,6 +4,8 @@ import SwiftUI
 public struct ExpandedIslandView: View {
     @ObservedObject var appState: AppState
     let metrics: IslandMetrics
+    @Namespace private var tabNamespace
+    @Namespace private var modeNamespace
 
     private var sidePadding: CGFloat {
         metrics.usesNotchStyle ? 24 : 16
@@ -31,21 +33,30 @@ public struct ExpandedIslandView: View {
             Group {
                 if let symbol = appState.detailSymbol {
                     assetDetailView(symbol: symbol)
-                        .transition(.opacity.combined(with: .move(edge: .trailing)))
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .move(edge: .trailing)),
+                            removal: .opacity.combined(with: .move(edge: .trailing))
+                        ))
                 } else {
                     switch appState.selectedTab {
                     case .portfolio:
                         portfolioTabView
+                            .transition(.opacity.combined(with: .offset(y: 4)))
                     case .watchlist:
                         watchlistTabView
+                            .transition(.opacity.combined(with: .offset(y: 4)))
                     case .news:
                         newsTabView
+                            .transition(.opacity.combined(with: .offset(y: 4)))
                     case .alerts:
                         alertsTabView
+                            .transition(.opacity.combined(with: .offset(y: 4)))
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.spring(response: 0.30, dampingFraction: 0.84), value: appState.selectedTab)
+            .animation(.spring(response: 0.30, dampingFraction: 0.84), value: appState.detailSymbol)
 
             footerBar
                 .padding(.horizontal, sidePadding + 4)
@@ -63,7 +74,7 @@ public struct ExpandedIslandView: View {
                 ForEach(IslandTab.allCases) { tab in
                     let isSelected = appState.detailSymbol == nil && appState.selectedTab == tab
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
                             appState.detailSymbol = nil
                             appState.selectedTab = tab
                         }
@@ -77,10 +88,13 @@ public struct ExpandedIslandView: View {
                         .foregroundColor(isSelected ? .black : .white.opacity(0.74))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4.5)
-                        .background(
-                            isSelected ? Color.white : Color.clear,
-                            in: Capsule()
-                        )
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(Color.white)
+                                    .matchedGeometryEffect(id: "activeTabPill", in: tabNamespace)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -160,17 +174,25 @@ public struct ExpandedIslandView: View {
     private func modeChip(mode: CompactDisplayMode, short: String) -> some View {
         let selected = appState.settings.compactMode == mode
         return Button {
-            appState.settings.compactMode = mode
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                appState.settings.compactMode = mode
+            }
         } label: {
             Text(short)
                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
                 .foregroundColor(selected ? .white : .white.opacity(0.58))
                 .padding(.horizontal, 7.5)
                 .padding(.vertical, 3)
-                .background(
-                    selected ? IslandPalette.accent.opacity(0.85) : Color.white.opacity(0.06),
-                    in: Capsule()
-                )
+                .background {
+                    if selected {
+                        Capsule()
+                            .fill(IslandPalette.accent.opacity(0.88))
+                            .matchedGeometryEffect(id: "activeModePill", in: modeNamespace)
+                    } else {
+                        Capsule()
+                            .fill(Color.white.opacity(0.06))
+                    }
+                }
         }
         .buttonStyle(.plain)
         .help(mode.title(in: appState.lang))
@@ -601,6 +623,14 @@ public struct ExpandedIslandView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack(spacing: 6) {
+                                        if item.isPersonalizedMatch {
+                                            Text(appState.t("★ SANA ÖZEL", "★ FOR YOU"))
+                                                .font(.system(size: 8.5, weight: .black, design: .rounded))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1)
+                                                .background(IslandPalette.accent, in: Capsule())
+                                        }
                                         if item.isImportant {
                                             Text(appState.t("ÖNEMLİ", "BREAKING"))
                                                 .font(.system(size: 8.5, weight: .black, design: .rounded))

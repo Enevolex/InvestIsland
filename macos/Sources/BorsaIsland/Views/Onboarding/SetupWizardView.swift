@@ -121,8 +121,14 @@ public struct SetupWizardView: View {
                                     }
                                 }
                                 .labelsHidden()
-                                .frame(width: 260)
+                                .frame(width: 280)
                             }
+
+                            TextField(
+                                t("Özel filtre kelimeleri (opsiyonel, ör. THYAO, temettü, faiz)", "Custom filter keywords (optional, e.g. AAPL, Fed, gold)"),
+                                text: $appState.settings.newsFilterKeywords
+                            )
+                            .textFieldStyle(.roundedBorder)
                         }
 
                         Divider()

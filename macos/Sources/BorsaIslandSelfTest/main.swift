@@ -304,6 +304,49 @@ runTest("MarketSimulationEngine generates realistic quotes including GRAM-ALTIN"
     expect(tick2[PopularSymbols.gramGoldSymbol]?.sparkline.isEmpty == false, "Tick 2 should maintain sparkline")
 }
 
+runTest("Smart personalized news filter blocks generic noise and passes relevant catalysts") {
+    let tokens = MarketNewsService.buildPersonalizedTokens(
+        symbols: ["THYAO.IS", "NVDA"],
+        assetNames: ["Türk Hava Yolları", "NVIDIA Corp."],
+        customKeywords: "temettü"
+    )
+    let now = Date()
+    let genericNoise = MarketNewsItem(
+        id: "n1",
+        title: "Borsa haftaya yatay başladı, dolar sakin seyrediyor",
+        publisher: "BloombergHT",
+        link: "https://example.com/1",
+        publishedAt: now,
+        isImportant: MarketNewsService.isHighImpactHeadline("Borsa haftaya yatay başladı, dolar sakin seyrediyor"),
+        isPersonalizedMatch: false
+    )
+    expect(genericNoise.isImportant == false, "Generic daily market summary must NOT be flagged high-impact")
+    expect(MarketNewsService.shouldNotify(item: genericNoise, scope: .myAssetsAndMacro, now: now) == false, "Generic noise must NOT trigger popup notification")
+
+    var thyEarnings = MarketNewsItem(
+        id: "n2",
+        title: "Türk Hava Yolları beklenti üzeri bilanço açıkladı",
+        publisher: "BloombergHT",
+        link: "https://example.com/2",
+        publishedAt: now,
+        isImportant: MarketNewsService.isHighImpactHeadline("Türk Hava Yolları beklenti üzeri bilanço açıkladı")
+    )
+    thyEarnings.isPersonalizedMatch = MarketNewsService.matchesPersonalizedTokens(item: thyEarnings, tokens: tokens)
+    expect(thyEarnings.isPersonalizedMatch == true, "Company name alias should match user's THYAO.IS holding")
+    expect(MarketNewsService.shouldNotify(item: thyEarnings, scope: .myAssets, now: now) == true, "User asset earnings should trigger notification")
+
+    let staleNews = MarketNewsItem(
+        id: "n3",
+        title: "TCMB faiz kararı açıklandı",
+        publisher: "BloombergHT",
+        link: "https://example.com/3",
+        publishedAt: now.addingTimeInterval(-3600 * 2),
+        isImportant: true,
+        isPersonalizedMatch: false
+    )
+    expect(MarketNewsService.shouldNotify(item: staleNews, scope: .myAssetsAndMacro, now: now) == false, "Stale news (>45m old) must NOT trigger popup")
+}
+
 print("\nSummary: \(passed) assertions passed, \(failed) failed.")
 if failed > 0 {
     exit(1)

@@ -21,22 +21,50 @@ public struct DynamicIslandRootView: View {
         ZStack(alignment: .top) {
             Color.clear
 
-            islandBody(size: size)
-                .frame(width: size.width, height: size.height)
-                .background(backgroundShell)
-                .clipShape(clipMask)
-                .overlay(borderOverlay)
-                .shadow(
-                    color: shadowColor,
-                    radius: appState.islandState.isExpanded ? 22 : (metrics.usesNotchStyle ? 6 : 14),
-                    x: 0,
-                    y: appState.islandState.isExpanded ? 10 : 4
-                )
-                .padding(.top, metrics.topOffset)
-                .animation(.spring(response: 0.36, dampingFraction: 0.80), value: appState.islandState)
-                .animation(.spring(response: 0.34, dampingFraction: 0.82), value: appState.settings.compactMode)
-                .animation(.spring(response: 0.34, dampingFraction: 0.82), value: appState.settings.listTransitionStyle)
-                .animation(.spring(response: 0.28, dampingFraction: 0.84), value: appState.settings.compactWidthOffset)
+            Group {
+                if metrics.usesNotchStyle {
+                    let bottomRadius: CGFloat = appState.islandState.isExpanded ? 24 : (appState.islandState.isBanner ? 20 : 14)
+                    let topRadius: CGFloat = appState.islandState.isExpanded ? 12 : 8
+                    let borderOpacity: Double = appState.islandState.isExpanded ? 0.14 : (appState.islandState == .compact ? 0.12 : 0.0)
+                    let borderColor: Color = {
+                        switch appState.islandState {
+                        case .liveAlert(let alert):
+                            return (alert.isPositive ? IslandPalette.positive : IslandPalette.negative).opacity(0.45)
+                        case .liveNews:
+                            return IslandPalette.gold.opacity(0.28)
+                        default:
+                            return Color.white.opacity(borderOpacity)
+                        }
+                    }()
+
+                    islandBody(size: size)
+                        .frame(width: size.width, height: size.height)
+                        .background(Self.solidBlack)
+                        .clipShape(NotchIslandShape(topCornerRadius: topRadius, bottomCornerRadius: bottomRadius))
+                        .overlay(
+                            NotchIslandOpenBorderShape(topCornerRadius: topRadius, bottomCornerRadius: bottomRadius)
+                                .stroke(borderColor, lineWidth: appState.islandState.isBanner ? 1.1 : 0.85)
+                        )
+                } else {
+                    let radius: CGFloat = appState.islandState.isExpanded ? 24 : (appState.islandState.isBanner ? 20 : 18)
+                    islandBody(size: size)
+                        .frame(width: size.width, height: size.height)
+                        .background(Self.solidObsidian)
+                        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                        .overlay(borderOverlay)
+                }
+            }
+            .shadow(
+                color: shadowColor,
+                radius: appState.islandState.isExpanded ? 24 : (appState.islandState.isBanner ? 16 : (metrics.usesNotchStyle ? 6 : 14)),
+                x: 0,
+                y: appState.islandState.isExpanded ? 10 : 4
+            )
+            .padding(.top, metrics.topOffset)
+            .animation(.spring(response: 0.42, dampingFraction: 0.78, blendDuration: 0.12), value: appState.islandState)
+            .animation(.spring(response: 0.36, dampingFraction: 0.82, blendDuration: 0.10), value: appState.settings.compactMode)
+            .animation(.spring(response: 0.36, dampingFraction: 0.82, blendDuration: 0.10), value: appState.settings.listTransitionStyle)
+            .animation(.spring(response: 0.30, dampingFraction: 0.84, blendDuration: 0.08), value: appState.settings.compactWidthOffset)
         }
         .frame(width: metrics.canvasWidth, height: metrics.canvasHeight, alignment: .top)
         .environment(\.colorScheme, .dark)
@@ -48,7 +76,12 @@ public struct DynamicIslandRootView: View {
         switch appState.islandState {
         case .compact:
             CompactIslandView(appState: appState, metrics: metrics)
-                .transition(.opacity)
+                .transition(
+                    .asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.96, anchor: .top)),
+                        removal: .opacity
+                    )
+                )
 
         case .liveAlert(let alert):
             LiveAlertIslandView(
@@ -63,7 +96,12 @@ public struct DynamicIslandRootView: View {
                     appState.dismissLiveBanner()
                 }
             )
-            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            .transition(
+                .asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .top)).combined(with: .offset(y: -8)),
+                    removal: .opacity.combined(with: .scale(scale: 0.95, anchor: .top))
+                )
+            )
 
         case .liveNews(let news):
             LiveNewsIslandView(
@@ -81,63 +119,41 @@ public struct DynamicIslandRootView: View {
                     appState.dismissLiveBanner()
                 }
             )
-            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            .transition(
+                .asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .top)).combined(with: .offset(y: -8)),
+                    removal: .opacity.combined(with: .scale(scale: 0.95, anchor: .top))
+                )
+            )
 
         case .expanded:
             ExpandedIslandView(appState: appState, metrics: metrics)
-                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-        }
-    }
-
-    @ViewBuilder
-    private var backgroundShell: some View {
-        if metrics.usesNotchStyle {
-            Self.solidBlack
-        } else {
-            Self.solidObsidian
-        }
-    }
-
-    private var clipMask: AnyShape {
-        if metrics.usesNotchStyle {
-            let bottomRadius: CGFloat = appState.islandState.isExpanded ? 24 : (appState.islandState.isBanner ? 20 : 14)
-            let topRadius: CGFloat = appState.islandState.isExpanded ? 12 : 8
-            return AnyShape(NotchIslandShape(topCornerRadius: topRadius, bottomCornerRadius: bottomRadius))
-        } else {
-            let radius: CGFloat = appState.islandState.isExpanded ? 24 : 18
-            return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .transition(
+                    .asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.94, anchor: .top)).combined(with: .offset(y: -6)),
+                        removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .top))
+                    )
+                )
         }
     }
 
     @ViewBuilder
     private var borderOverlay: some View {
-        if metrics.usesNotchStyle {
-            // Open side+bottom rim (NEVER strokes the top edge) so the island keeps its crisp silhouette
-            // even against dark/black fullscreen apps without showing any top contour.
-            if appState.islandState.isExpanded {
-                NotchIslandOpenBorderShape(topCornerRadius: 12, bottomCornerRadius: 24)
-                    .stroke(Color.white.opacity(0.14), lineWidth: 0.9)
-            } else if appState.islandState == .compact {
-                NotchIslandOpenBorderShape(topCornerRadius: 8, bottomCornerRadius: 14)
-                    .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
+        let strokeColor: Color = {
+            switch appState.islandState {
+            case .liveAlert(let alert):
+                return (alert.isPositive ? IslandPalette.positive : IslandPalette.negative).opacity(0.45)
+            case .liveNews:
+                return IslandPalette.gold.opacity(0.28)
+            case .expanded:
+                return Color.white.opacity(0.16)
+            case .compact:
+                return Color.white.opacity(0.18)
             }
-        } else {
-            let strokeColor: Color = {
-                switch appState.islandState {
-                case .liveAlert(let alert):
-                    return (alert.isPositive ? IslandPalette.positive : IslandPalette.negative).opacity(0.45)
-                case .liveNews:
-                    return Color.white.opacity(0.18)
-                case .expanded:
-                    return Color.white.opacity(0.16)
-                case .compact:
-                    return Color.white.opacity(0.18)
-                }
-            }()
-            let radius: CGFloat = appState.islandState.isExpanded ? 24 : 18
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .stroke(strokeColor, lineWidth: 1.0)
-        }
+        }()
+        let radius: CGFloat = appState.islandState.isExpanded ? 24 : (appState.islandState.isBanner ? 20 : 18)
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .stroke(strokeColor, lineWidth: 1.0)
     }
 
     private var shadowColor: Color {

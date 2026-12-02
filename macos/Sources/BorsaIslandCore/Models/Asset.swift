@@ -327,6 +327,7 @@ public struct MarketNewsItem: Identifiable, Codable, Hashable, Sendable {
     public var publishedAt: Date
     public var relatedSymbol: String?
     public var isImportant: Bool
+    public var isPersonalizedMatch: Bool
 
     public init(
         id: String,
@@ -335,7 +336,8 @@ public struct MarketNewsItem: Identifiable, Codable, Hashable, Sendable {
         link: String,
         publishedAt: Date = Date(),
         relatedSymbol: String? = nil,
-        isImportant: Bool = true
+        isImportant: Bool = true,
+        isPersonalizedMatch: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -344,11 +346,13 @@ public struct MarketNewsItem: Identifiable, Codable, Hashable, Sendable {
         self.publishedAt = publishedAt
         self.relatedSymbol = relatedSymbol
         self.isImportant = isImportant
+        self.isPersonalizedMatch = isPersonalizedMatch
     }
 }
 
 public enum NewsScope: String, Codable, CaseIterable, Identifiable, Sendable {
     case myAssets
+    case myAssetsAndMacro
     case allMarkets
 
     public var id: String { rawValue }
@@ -358,7 +362,8 @@ public enum NewsScope: String, Codable, CaseIterable, Identifiable, Sendable {
     public func title(in lang: ResolvedLanguage) -> String {
         switch self {
         case .myAssets: return lang.text("Sadece Portföy & Takip Listem", "My Portfolio & Watchlist Only")
-        case .allMarkets: return lang.text("Tüm Piyasalar & Genel Ekonomi", "All Markets & Global Economy")
+        case .myAssetsAndMacro: return lang.text("Varlıklarım + Kritik Makro (Önerilen)", "My Assets + Major Macro (Recommended)")
+        case .allMarkets: return lang.text("Tüm Piyasalar (Sadece Çok Kritik)", "All Markets (Critical Only)")
         }
     }
 }
@@ -634,6 +639,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var autoMoveAlertPercent: Double
     public var newsNotificationsEnabled: Bool
     public var newsScope: NewsScope
+    public var newsFilterKeywords: String
     public var enabledNewsSources: [NewsSource]
     public var dataProvider: MarketDataProvider
     public var apiKey: String
@@ -660,7 +666,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         alertSoundEnabled: Bool = true,
         autoMoveAlertPercent: Double = 3.0,
         newsNotificationsEnabled: Bool = true,
-        newsScope: NewsScope = .allMarkets,
+        newsScope: NewsScope = .myAssetsAndMacro,
+        newsFilterKeywords: String = "",
         enabledNewsSources: [NewsSource] = NewsSource.defaultSources,
         dataProvider: MarketDataProvider = .yahooFree,
         apiKey: String = "",
@@ -687,6 +694,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.autoMoveAlertPercent = autoMoveAlertPercent
         self.newsNotificationsEnabled = newsNotificationsEnabled
         self.newsScope = newsScope
+        self.newsFilterKeywords = newsFilterKeywords
         self.enabledNewsSources = enabledNewsSources
         self.dataProvider = dataProvider
         self.apiKey = apiKey
@@ -717,6 +725,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         autoMoveAlertPercent = try c.decodeIfPresent(Double.self, forKey: .autoMoveAlertPercent) ?? defaults.autoMoveAlertPercent
         newsNotificationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .newsNotificationsEnabled) ?? defaults.newsNotificationsEnabled
         newsScope = try c.decodeIfPresent(NewsScope.self, forKey: .newsScope) ?? defaults.newsScope
+        newsFilterKeywords = try c.decodeIfPresent(String.self, forKey: .newsFilterKeywords) ?? defaults.newsFilterKeywords
         enabledNewsSources = try c.decodeIfPresent([NewsSource].self, forKey: .enabledNewsSources) ?? defaults.enabledNewsSources
         dataProvider = try c.decodeIfPresent(MarketDataProvider.self, forKey: .dataProvider) ?? defaults.dataProvider
         apiKey = try c.decodeIfPresent(String.self, forKey: .apiKey) ?? defaults.apiKey

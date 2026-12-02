@@ -50,6 +50,7 @@ public struct CompactIslandView: View {
                     )
                     .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                     .monospacedDigit()
+                    .contentTransition(.numericText())
                     .foregroundColor(.white)
                     .lineLimit(1)
                 }
@@ -67,6 +68,7 @@ public struct CompactIslandView: View {
                     Text(MarketFormatting.formatPercent(summary.dailyPnLPercent))
                         .font(.system(size: 11.5, weight: .bold, design: .rounded))
                         .monospacedDigit()
+                        .contentTransition(.numericText())
                         .lineLimit(1)
                 }
                 .foregroundColor(summary.isDailyPositive ? IslandPalette.positive : IslandPalette.negative)
@@ -94,8 +96,13 @@ public struct CompactIslandView: View {
                 badgeTint: IslandPalette.gold
             )
             .id("\(appState.settings.compactMode.rawValue)-\(appState.currentRotatingItem?.symbol ?? "empty")")
-            .transition(.opacity)
-            .animation(.easeInOut(duration: 0.45), value: appState.currentRotatingItem?.symbol)
+            .transition(
+                .asymmetric(
+                    insertion: .opacity.combined(with: .offset(y: 6)),
+                    removal: .opacity.combined(with: .offset(y: -6))
+                )
+            )
+            .animation(.spring(response: 0.40, dampingFraction: 0.84), value: appState.currentRotatingItem?.symbol)
 
         case .topMover:
             let top = appState.currentTopMover

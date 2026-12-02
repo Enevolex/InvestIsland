@@ -9,7 +9,7 @@
     <RootNamespace>InvestIsland.App</RootNamespace>
     <AssemblyName>InvestIsland</AssemblyName>
     <ApplicationIcon>..\..\assets\AppIcon.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>InvestIsland</Product>
     <Company>InvestIsland</Company>
     <Description>Windows Taskbar Dynamic Island Stock, Crypto, FX &amp; Portfolio Tracker</Description>

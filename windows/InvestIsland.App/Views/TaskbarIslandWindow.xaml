@@ -22,7 +22,14 @@
                 VerticalAlignment="Top"
                 Visibility="Collapsed"
                 Cursor="Hand"
+                RenderTransformOrigin="0.5,0"
                 MouseLeftButtonUp="TopNotchTab_Click">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="TopNotchScale" ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform x:Name="TopNotchTranslate" Y="0"/>
+                </TransformGroup>
+            </Border.RenderTransform>
             <Border Width="68"
                     Height="8"
                     Background="#000000"
@@ -51,7 +58,14 @@
                 VerticalAlignment="Top"
                 Visibility="Collapsed"
                 Cursor="Hand"
+                RenderTransformOrigin="0.5,0"
                 MouseLeftButtonUp="TopPeekIsland_Click">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="TopPeekScale" ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform x:Name="TopPeekTranslate" Y="0"/>
+                </TransformGroup>
+            </Border.RenderTransform>
             <Border.Effect>
                 <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="4" Opacity="0.35"/>
             </Border.Effect>
@@ -93,7 +107,14 @@
                 Margin="4,0,4,2"
                 Visibility="Collapsed"
                 Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
                 MouseLeftButtonUp="TaskbarWidget_Click">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="TaskbarWidgetScale" ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform x:Name="TaskbarWidgetTranslate" Y="0"/>
+                </TransformGroup>
+            </Border.RenderTransform>
             <Grid Margin="10,0">
                 <!-- 2-Line Native Taskbar Layout: Symbol on Top, Change on Bottom -->
                 <StackPanel x:Name="TaskbarStaticStack"
@@ -101,6 +122,9 @@
                             VerticalAlignment="Center"
                             HorizontalAlignment="Left"
                             Visibility="Visible">
+                    <StackPanel.RenderTransform>
+                        <TranslateTransform x:Name="TaskbarStaticTranslate" Y="0"/>
+                    </StackPanel.RenderTransform>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="TaskbarBadgeText" Text="" Foreground="#F5C23D" FontWeight="Bold" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                         <TextBlock x:Name="TaskbarTopPrimaryText" Text="InvestIsland" Foreground="White" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
@@ -130,7 +154,14 @@
                 VerticalAlignment="Bottom"
                 Visibility="Collapsed"
                 SnapsToDevicePixels="True"
+                RenderTransformOrigin="0.5,1"
                 MouseLeftButtonUp="OverlayShell_MouseLeftButtonUp">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="OverlayScale" ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform x:Name="OverlayTranslate" Y="0"/>
+                </TransformGroup>
+            </Border.RenderTransform>
             <Border.Effect>
                 <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="4" Opacity="0.38"/>
             </Border.Effect>
@@ -205,7 +236,11 @@
                     <!-- Scrollable Tab Body -->
                     <Border x:Name="ContentDivider" Grid.Row="2" BorderBrush="#1C1C24" BorderThickness="0,1,0,1">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="18,10">
-                            <StackPanel x:Name="ExpandedContentPanel"/>
+                            <StackPanel x:Name="ExpandedContentPanel">
+                                <StackPanel.RenderTransform>
+                                    <TranslateTransform x:Name="ExpandedContentTranslate" Y="0"/>
+                                </StackPanel.RenderTransform>
+                            </StackPanel>
                         </ScrollViewer>
                     </Border>
 
