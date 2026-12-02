@@ -71,7 +71,7 @@ public struct ExpandedIslandView: View {
                         HStack(spacing: 3.5) {
                             Image(systemName: tab.systemImage)
                                 .font(.system(size: 9.5, weight: .semibold))
-                            Text(tab.title)
+                            Text(tab.title(in: appState.lang))
                                 .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                         }
                         .foregroundColor(isSelected ? .black : .white.opacity(0.74))
@@ -93,14 +93,14 @@ public struct ExpandedIslandView: View {
             HStack(spacing: 5) {
                 iconButton(
                     systemImage: appState.settings.privacyMode ? "eye.slash.fill" : "eye",
-                    help: appState.settings.privacyMode ? "Tutarları Göster" : "Gizlilik Modu"
+                    help: appState.settings.privacyMode ? appState.t("Tutarları Göster", "Show Balances") : appState.t("Gizlilik Modu", "Privacy Mode")
                 ) {
                     appState.settings.privacyMode.toggle()
                 }
 
                 iconButton(
                     systemImage: "sparkles",
-                    help: "Mod & Gösterim Sihirbazı"
+                    help: appState.t("Mod & Gösterim Sihirbazı", "Setup & Mode Wizard")
                 ) {
                     appState.collapseIsland()
                     appState.openOnboarding()
@@ -108,7 +108,7 @@ public struct ExpandedIslandView: View {
 
                 iconButton(
                     systemImage: "arrow.clockwise",
-                    help: "Verileri Yenile",
+                    help: appState.t("Verileri Yenile", "Refresh Data"),
                     spinning: appState.isRefreshing
                 ) {
                     Task { await appState.refreshMarketData() }
@@ -116,7 +116,7 @@ public struct ExpandedIslandView: View {
 
                 iconButton(
                     systemImage: "slider.horizontal.3",
-                    help: "Portföy & Ayarlar"
+                    help: appState.t("Portföy & Ayarlar", "Portfolio & Settings")
                 ) {
                     appState.collapseIsland()
                     appState.openManagement(section: .portfolio)
@@ -129,10 +129,10 @@ public struct ExpandedIslandView: View {
 
     private var quickModeRibbon: some View {
         HStack(spacing: 5) {
-            modeChip(mode: .portfolioSummary, short: "Portföy")
-            modeChip(mode: .watchlist, short: "Takip")
-            modeChip(mode: .popularMarkets, short: "Popüler")
-            modeChip(mode: .pinnedAsset, short: "Sabit")
+            modeChip(mode: .portfolioSummary, short: appState.t("Portföy", "Portfolio"))
+            modeChip(mode: .watchlist, short: appState.t("Takip", "Watchlist"))
+            modeChip(mode: .popularMarkets, short: appState.t("Popüler", "Popular"))
+            modeChip(mode: .pinnedAsset, short: appState.t("Sabit", "Pinned"))
 
             Spacer(minLength: 4)
 
@@ -150,7 +150,7 @@ public struct ExpandedIslandView: View {
                                 .background(selected ? IslandPalette.gold : Color.white.opacity(0.09), in: Capsule())
                         }
                         .buttonStyle(.plain)
-                        .help(style.title)
+                        .help(style.title(in: appState.lang))
                     }
                 }
             }
@@ -173,7 +173,7 @@ public struct ExpandedIslandView: View {
                 )
         }
         .buttonStyle(.plain)
-        .help("Kompakt Mod: \(mode.title)")
+        .help(mode.title(in: appState.lang))
     }
 
     private func iconButton(
@@ -205,7 +205,7 @@ public struct ExpandedIslandView: View {
             VStack(spacing: 7) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("TOPLAM PORTFÖY")
+                        Text(appState.t("TOPLAM PORTFÖY", "TOTAL PORTFOLIO"))
                             .font(.system(size: 9.5, weight: .bold, design: .rounded))
                             .tracking(0.8)
                             .foregroundColor(IslandPalette.subtleText)
@@ -237,14 +237,14 @@ public struct ExpandedIslandView: View {
 
                 HStack(spacing: 8) {
                     pnlBadge(
-                        label: "Günlük",
+                        label: appState.t("Günlük", "Daily"),
                         amount: privacy ? "•••" : MarketFormatting.formatSignedPrice(summary.dailyPnL, currency: summary.baseCurrency, compact: true),
                         percent: MarketFormatting.formatPercent(summary.dailyPnLPercent),
                         isPositive: summary.isDailyPositive
                     )
 
                     pnlBadge(
-                        label: "Toplam K/Z",
+                        label: appState.t("Toplam K/Z", "Total P&L"),
                         amount: privacy ? "•••" : MarketFormatting.formatSignedPrice(summary.totalPnL, currency: summary.baseCurrency, compact: true),
                         percent: MarketFormatting.formatPercent(summary.totalPnLPercent),
                         isPositive: summary.isTotalPositive
@@ -270,7 +270,7 @@ public struct ExpandedIslandView: View {
                                     Circle()
                                         .fill(IslandPalette.categoryColor(alloc.category.rawValue))
                                         .frame(width: 5.5, height: 5.5)
-                                    Text("\(alloc.category.shortTitle) %\(Int(alloc.percent.rounded()))")
+                                    Text("\(alloc.category.shortTitle(in: appState.lang)) \(Int(alloc.percent.rounded()))%")
                                         .font(.system(size: 9.5, weight: .medium))
                                         .foregroundColor(IslandPalette.subtleText)
                                 }
@@ -291,10 +291,10 @@ public struct ExpandedIslandView: View {
 
             if summary.positions.isEmpty {
                 VStack(spacing: 8) {
-                    Text("Portföyünde henüz pozisyon yok")
+                    Text(appState.t("Portföyünde henüz pozisyon yok", "No positions in your portfolio yet"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white.opacity(0.75))
-                    Button("Pozisyon Ekle") {
+                    Button(appState.t("Pozisyon Ekle", "Add Position")) {
                         appState.collapseIsland()
                         appState.openManagement(section: .portfolio)
                     }
@@ -410,9 +410,9 @@ public struct ExpandedIslandView: View {
     private var watchlistTabView: some View {
         VStack(spacing: 8) {
             HStack(spacing: 5) {
-                filterPill(title: "Tümü", category: nil)
+                filterPill(title: appState.t("Tümü", "All"), category: nil)
                 ForEach(MarketCategory.allCases) { cat in
-                    filterPill(title: cat.shortTitle, category: cat)
+                    filterPill(title: cat.shortTitle(in: appState.lang), category: cat)
                 }
                 Spacer()
                 Button {
@@ -426,7 +426,7 @@ public struct ExpandedIslandView: View {
                         .background(IslandPalette.accent.opacity(0.85), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .help("Yeni Sembol Ara ve Ekle")
+                .help(appState.t("Yeni Sembol Ara ve Ekle", "Search & Add Symbol"))
             }
             .padding(.horizontal, sidePadding)
             .padding(.top, 9)
@@ -546,13 +546,13 @@ public struct ExpandedIslandView: View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Önemli Piyasa Haberleri")
+                    Text(appState.t("Önemli Piyasa Haberleri", "Market News"))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                     Text(
                         appState.settings.newsNotificationsEnabled
                             ? "\(appState.settings.enabledNewsSources.map(\.title).joined(separator: ", "))"
-                            : "Haber bildirimleri kapalı"
+                            : appState.t("Haber bildirimleri kapalı", "News alerts off")
                     )
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundColor(IslandPalette.subtleText)
@@ -565,7 +565,7 @@ public struct ExpandedIslandView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.mini)
-                    .help("Önemli Haber Bildirimlerini Aç/Kapat")
+                    .help(appState.t("Önemli Haber Bildirimlerini Aç/Kapat", "Toggle Breaking News Alerts"))
 
                 Button {
                     Task { await appState.refreshNews(notifyNewImportant: false) }
@@ -577,7 +577,7 @@ public struct ExpandedIslandView: View {
                         .background(Color.white.opacity(0.10), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .help("Haberleri Yenile")
+                .help(appState.t("Haberleri Yenile", "Refresh News"))
             }
             .padding(.horizontal, sidePadding)
             .padding(.top, 9)
@@ -587,7 +587,7 @@ public struct ExpandedIslandView: View {
                     Image(systemName: "newspaper")
                         .font(.system(size: 24))
                         .foregroundColor(.white.opacity(0.35))
-                    Text("Haber akışı yükleniyor...")
+                    Text(appState.t("Haber akışı yükleniyor...", "Loading market news..."))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white.opacity(0.75))
                 }
@@ -602,7 +602,7 @@ public struct ExpandedIslandView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack(spacing: 6) {
                                         if item.isImportant {
-                                            Text("ÖNEMLİ")
+                                            Text(appState.t("ÖNEMLİ", "BREAKING"))
                                                 .font(.system(size: 8.5, weight: .black, design: .rounded))
                                                 .foregroundColor(.black)
                                                 .padding(.horizontal, 5)
@@ -665,7 +665,7 @@ public struct ExpandedIslandView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 10.5, weight: .bold))
-                        Text("Geri")
+                        Text(appState.t("Geri", "Back"))
                             .font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundColor(.white.opacity(0.85))
@@ -741,7 +741,7 @@ public struct ExpandedIslandView: View {
                             Circle()
                                 .fill(quote.isMarketOpen ? IslandPalette.positive : Color.gray)
                                 .frame(width: 5.5, height: 5.5)
-                            Text(quote.isMarketOpen ? "Piyasa Açık" : "Piyasa Kapalı")
+                            Text(quote.isMarketOpen ? appState.t("Piyasa Açık", "Market Open") : appState.t("Piyasa Kapalı", "Market Closed"))
                                 .font(.system(size: 9.5, weight: .medium))
                                 .foregroundColor(IslandPalette.subtleText)
                         }
@@ -763,9 +763,9 @@ public struct ExpandedIslandView: View {
 
             if let quote {
                 HStack(spacing: 8) {
-                    statChip(title: "Önceki Kapanış", value: MarketFormatting.formatPrice(quote.previousClose, currency: quote.currency))
-                    statChip(title: "Gün En Yüksek", value: quote.dayHigh.map { MarketFormatting.formatPrice($0, currency: quote.currency) } ?? "—")
-                    statChip(title: "Gün En Düşük", value: quote.dayLow.map { MarketFormatting.formatPrice($0, currency: quote.currency) } ?? "—")
+                    statChip(title: appState.t("Önceki Kapanış", "Prev Close"), value: MarketFormatting.formatPrice(quote.previousClose, currency: quote.currency))
+                    statChip(title: appState.t("Gün En Yüksek", "Day High"), value: quote.dayHigh.map { MarketFormatting.formatPrice($0, currency: quote.currency) } ?? "—")
+                    statChip(title: appState.t("Gün En Düşük", "Day Low"), value: quote.dayLow.map { MarketFormatting.formatPrice($0, currency: quote.currency) } ?? "—")
                 }
                 .padding(.horizontal, sidePadding)
             }
@@ -775,7 +775,7 @@ public struct ExpandedIslandView: View {
                     appState.pinSymbol(symbol)
                     appState.settings.compactMode = .pinnedAsset
                 } label: {
-                    Label(isPinned ? "Ada'da Sabitli" : "Ada'ya Sabitle", systemImage: isPinned ? "pin.fill" : "pin")
+                    Label(isPinned ? appState.t("Ada'da Sabitli", "Pinned") : appState.t("Ada'ya Sabitle", "Pin to Island"), systemImage: isPinned ? "pin.fill" : "pin")
                         .font(.system(size: 11, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
@@ -788,7 +788,7 @@ public struct ExpandedIslandView: View {
                     appState.collapseIsland()
                     appState.openManagement(section: .alerts)
                 } label: {
-                    Label("Alarm Kur", systemImage: "bell.badge")
+                    Label(appState.t("Alarm Kur", "Set Alert"), systemImage: "bell.badge")
                         .font(.system(size: 11, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
@@ -801,7 +801,7 @@ public struct ExpandedIslandView: View {
                     appState.collapseIsland()
                     appState.openManagement(section: .portfolio)
                 } label: {
-                    Label("Portföye Ekle", systemImage: "plus.circle")
+                    Label(appState.t("Portföye Ekle", "Add to Portfolio"), systemImage: "plus.circle")
                         .font(.system(size: 11, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
@@ -838,13 +838,16 @@ public struct ExpandedIslandView: View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Fiyat & Hareket Alarmları")
+                    Text(appState.t("Fiyat & Hareket Alarmları", "Price & Move Alerts"))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                     Text(
                         appState.settings.autoMoveAlertPercent > 0
-                            ? "Otomatik sert hareket eşiği: ±%\(String(format: "%.1f", appState.settings.autoMoveAlertPercent))"
-                            : "Otomatik sert hareket uyarısı kapalı"
+                            ? appState.t(
+                                "Otomatik sert hareket eşiği: ±%\(String(format: "%.1f", appState.settings.autoMoveAlertPercent))",
+                                "Auto sharp-move threshold: ±\(String(format: "%.1f", appState.settings.autoMoveAlertPercent))%"
+                            )
+                            : appState.t("Otomatik sert hareket uyarısı kapalı", "Auto sharp-move alerts off")
                     )
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(IslandPalette.subtleText)
@@ -856,7 +859,7 @@ public struct ExpandedIslandView: View {
                     appState.collapseIsland()
                     appState.openManagement(section: .alerts)
                 } label: {
-                    Label("Yeni", systemImage: "plus")
+                    Label(appState.t("Yeni", "New"), systemImage: "plus")
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 9)
@@ -873,10 +876,10 @@ public struct ExpandedIslandView: View {
                     Image(systemName: "bell.badge")
                         .font(.system(size: 24))
                         .foregroundColor(.white.opacity(0.35))
-                    Text("Henüz özel fiyat alarmı yok")
+                    Text(appState.t("Henüz özel fiyat alarmı yok", "No custom price alerts yet"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white.opacity(0.75))
-                    Text("Hedef fiyat veya günlük % değişim alarmı eklediğinde Dinamik Ada canlı uyarı verir.")
+                    Text(appState.t("Hedef fiyat veya günlük % değişim alarmı eklediğinde Dinamik Ada canlı uyarı verir.", "Add a price target or daily % move alert to get live Dynamic Island banners."))
                         .font(.system(size: 10.5))
                         .foregroundColor(IslandPalette.subtleText)
                         .multilineTextAlignment(.center)
@@ -954,14 +957,7 @@ public struct ExpandedIslandView: View {
                 }
             }
 
-            if appState.settings.simulationMode {
-                Text("DEMO")
-                    .font(.system(size: 8.5, weight: .black, design: .rounded))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 5.5)
-                    .padding(.vertical, 1.5)
-                    .background(IslandPalette.gold, in: Capsule())
-            } else if appState.isUsingDelayedData {
+            if appState.isUsingDelayedData {
                 Button {
                     appState.collapseIsland()
                     appState.openManagement(section: .settings)
@@ -969,7 +965,7 @@ public struct ExpandedIslandView: View {
                     HStack(spacing: 3) {
                         Image(systemName: "clock.fill")
                             .font(.system(size: 7.5))
-                        Text("~15dk Gecikmeli · API Ekle")
+                        Text(appState.t("~15dk Gecikmeli · API Ekle", "~15m Delayed · Add API"))
                             .font(.system(size: 8.5, weight: .bold, design: .rounded))
                     }
                     .foregroundColor(IslandPalette.gold)
@@ -978,13 +974,13 @@ public struct ExpandedIslandView: View {
                     .background(IslandPalette.gold.opacity(0.14), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("Ücretsiz Yahoo Finance verileri bazı borsalarda 15 dk gecikmeli olabilir. Canlı API eklemek için tıkla.")
+                .help(appState.t("Ücretsiz Yahoo Finance verileri bazı borsalarda 15 dk gecikmeli olabilir. Canlı API eklemek için tıkla.", "Free Yahoo Finance quotes may be delayed by ~15 min. Click to add a real-time API key."))
             } else {
                 HStack(spacing: 3) {
                     Circle()
                         .fill(IslandPalette.positive)
                         .frame(width: 5, height: 5)
-                    Text(appState.settings.dataProvider.shortBadge)
+                    Text(appState.settings.dataProvider.shortBadge(in: appState.lang))
                         .font(.system(size: 8.5, weight: .bold, design: .rounded))
                         .foregroundColor(IslandPalette.positive)
                 }
@@ -1003,7 +999,7 @@ public struct ExpandedIslandView: View {
             Spacer()
 
             if let updated = appState.lastUpdated {
-                Text("Güncel: \(updated.formatted(date: .omitted, time: .shortened))")
+                Text("\(appState.t("Güncel", "Updated")): \(updated.formatted(date: .omitted, time: .shortened))")
                     .font(.system(size: 9.5, weight: .medium))
                     .monospacedDigit()
                     .foregroundColor(IslandPalette.subtleText)

@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300" role="img" aria-label="InvestIsland Dynamic Island Dual-Wing Marquee Preview">
+  <defs>
+    <linearGradient id="appleBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F2F2F7"/>
+    </linearGradient>
+    <linearGradient id="screenWall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ECEEF4"/>
+      <stop offset="50%" stop-color="#E4E7F0"/>
+      <stop offset="100%" stop-color="#ECEBF2"/>
+    </linearGradient>
+    <filter id="screenShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.10"/>
+    </filter>
+    <filter id="islandShadow" x="-15%" y="-15%" width="130%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <clipPath id="islandMarqueeClip">
+      <rect x="218" y="42" width="484" height="36" rx="14"/>
+    </clipPath>
+    <linearGradient id="leftOuterFade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rightOuterFade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    .sf {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+    .mono {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .marquee-track {
+      animation: scrollMarquee 18s linear infinite;
+    }
+    @keyframes scrollMarquee {
+      0%   { transform: translateX(0px); }
+      100% { transform: translateX(-780px); }
+    }
+    .pulse-dot {
+      animation: livePulse 2.2s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.35; }
+    }
+  </style>
+
+  <rect width="920" height="300" rx="22" fill="url(#appleBg)"/>
+  <rect x="0.5" y="0.5" width="919" height="299" rx="21.5" fill="none" stroke="#E5E5EA" stroke-width="1"/>
+
+  <g filter="url(#screenShadow)">
+    <rect x="46" y="34" width="828" height="218" rx="16" fill="#1C1C1E"/>
+    <rect x="54" y="42" width="812" height="202" rx="10" fill="url(#screenWall)"/>
+  </g>
+
+  <rect x="54" y="42" width="812" height="30" rx="10" fill="#FFFFFF" fill-opacity="0.58"/>
+  <rect x="54" y="58" width="812" height="14" fill="#FFFFFF" fill-opacity="0.58"/>
+
+  <circle cx="76" cy="57" r="4.5" fill="#1D1D1F" fill-opacity="0.72"/>
+  <text x="94" y="61" class="sf" font-size="11" font-weight="600" fill="#1D1D1F" fill-opacity="0.78">InvestIsland</text>
+  <text x="168" y="61" class="sf" font-size="10.5" font-weight="400" fill="#1D1D1F" fill-opacity="0.45">File</text>
+
+  <g fill="#1D1D1F" fill-opacity="0.55">
+    <rect x="752" y="53" width="16" height="8" rx="2" fill="none" stroke="#1D1D1F" stroke-opacity="0.5" stroke-width="1.2"/>
+    <rect x="754" y="55" width="11" height="4" rx="1"/>
+    <text x="778" y="61" class="sf mono" font-size="11" font-weight="500" fill="#1D1D1F" fill-opacity="0.72">23:54</text>
+  </g>
+
+  <g filter="url(#islandShadow)">
+    <path d="M 204 42 Q 214 42 214 52 L 214 66 Q 214 80 228 80 L 692 80 Q 706 80 706 66 L 706 52 Q 706 42 716 42 Z" fill="#000000"/>
+    <path d="M 214 52 L 214 66 Q 214 80 228 80 L 692 80 Q 706 80 706 66 L 706 52" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+  </g>
+
+  <g clip-path="url(#islandMarqueeClip)">
+    <g class="marquee-track">
+      <g transform="translate(220, 65)">
+        <circle cx="0" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="8" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">AAPL</text>
+        <text x="46" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$234.6</text>
+        <text x="90" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+1.18%</text>
+
+        <circle cx="146" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="154" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">NVDA</text>
+        <text x="195" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$146.2</text>
+        <text x="238" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+3.84%</text>
+
+        <circle cx="294" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="302" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">THYAO</text>
+        <text x="348" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">₺314.5</text>
+        <text x="392" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+2.42%</text>
+
+        <circle cx="446" cy="-4" r="2.8" fill="#FF545A"/>
+        <text x="454" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">BTC</text>
+        <text x="485" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$96.4K</text>
+        <text x="530" y="0" class="mono" font-size="10.5" font-weight="700" fill="#FF545A">-0.64%</text>
+
+        <circle cx="582" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="590" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">GOLD</text>
+        <text x="630" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$2,740</text>
+        <text x="676" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+1.05%</text>
+      </g>
+
+      <g transform="translate(1000, 65)">
+        <circle cx="0" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="8" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">AAPL</text>
+        <text x="46" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$234.6</text>
+        <text x="90" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+1.18%</text>
+
+        <circle cx="146" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="154" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">NVDA</text>
+        <text x="195" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$146.2</text>
+        <text x="238" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+3.84%</text>
+
+        <circle cx="294" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="302" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">THYAO</text>
+        <text x="348" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">₺314.5</text>
+        <text x="392" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+2.42%</text>
+
+        <circle cx="446" cy="-4" r="2.8" fill="#FF545A"/>
+        <text x="454" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">BTC</text>
+        <text x="485" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$96.4K</text>
+        <text x="530" y="0" class="mono" font-size="10.5" font-weight="700" fill="#FF545A">-0.64%</text>
+
+        <circle cx="582" cy="-4" r="2.8" fill="#2ED67A"/>
+        <text x="590" y="0" class="sf" font-size="11.5" font-weight="700" fill="#FFFFFF">GOLD</text>
+        <text x="630" y="0" class="mono" font-size="11" font-weight="600" fill="#E5E5EA">$2,740</text>
+        <text x="676" y="0" class="mono" font-size="10.5" font-weight="700" fill="#2ED67A">+1.05%</text>
+      </g>
+    </g>
+
+    <rect x="218" y="42" width="20" height="38" fill="url(#leftOuterFade)"/>
+    <rect x="682" y="42" width="20" height="38" fill="url(#rightOuterFade)"/>
+    <rect x="372" y="42" width="16" height="38" fill="url(#rightOuterFade)"/>
+    <rect x="388" y="42" width="144" height="38" fill="#000000"/>
+    <rect x="532" y="42" width="16" height="38" fill="url(#leftOuterFade)"/>
+
+    <circle cx="460" cy="60" r="4.5" fill="#0D0E14"/>
+    <circle cx="460" cy="60" r="2.2" fill="#1C2740"/>
+    <circle cx="461" cy="59" r="0.8" fill="#5E85D6" fill-opacity="0.7"/>
+  </g>
+
+  <g text-anchor="middle">
+    <text x="460" y="156" class="sf" font-size="22" font-weight="600" fill="#1D1D1F" letter-spacing="-0.4">Seamless live market ticker around your MacBook notch.</text>
+    <text x="460" y="182" class="sf" font-size="13" font-weight="400" fill="#6E6E73">US Stocks · BIST · Crypto · Gold &amp; FX — non-intrusive, always visible at a glance.</text>
+
+    <rect x="366" y="200" width="188" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.85" stroke="#D2D2D7" stroke-width="0.8"/>
+    <circle cx="382" cy="212" r="3.5" fill="#2ED67A" class="pulse-dot"/>
+    <text x="466" y="216" class="sf" font-size="10.5" font-weight="600" fill="#1D1D1F">Dual-Wing Marquee Mode</text>
+  </g>
+
+  <text x="460" y="278" text-anchor="middle" class="sf" font-size="11.5" font-weight="500" fill="#86868B">Native SwiftUI + AppKit · macOS 14+ · Notch &amp; Floating Pill Ready</text>
+</svg>

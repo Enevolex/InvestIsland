@@ -20,7 +20,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
                 accessibilityDescription: "InvestIsland"
             )
             button.image?.isTemplate = true
-            button.toolTip = "InvestIsland — Dinamik Ada Borsa Takip"
+            button.toolTip = "InvestIsland"
         }
 
         menu.delegate = self
@@ -29,6 +29,8 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
 
     public func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        let lang = appState.lang
+        func t(_ tr: String, _ en: String) -> String { lang.text(tr, en) }
 
         let header = NSMenuItem(title: "InvestIsland · \(appState.dataProviderStatusText)", action: nil, keyEquivalent: "")
         header.isEnabled = false
@@ -39,7 +41,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
             ? MarketFormatting.maskedCurrency(summary.baseCurrency)
             : MarketFormatting.formatPrice(summary.totalValue, currency: summary.baseCurrency)
         let summaryItem = NSMenuItem(
-            title: "Portföy: \(valueText) (\(MarketFormatting.formatPercent(summary.dailyPnLPercent)))",
+            title: "\(t("Portföy", "Portfolio")): \(valueText) (\(MarketFormatting.formatPercent(summary.dailyPnLPercent)))",
             action: nil,
             keyEquivalent: ""
         )
@@ -48,7 +50,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let wizardItem = NSMenuItem(
-            title: "Mod & Gösterim Sihirbazı...",
+            title: t("Mod & Gösterim Sihirbazı...", "Setup & Mode Wizard..."),
             action: #selector(openWizardAction),
             keyEquivalent: "m"
         )
@@ -56,7 +58,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(wizardItem)
 
         let toggleExpand = NSMenuItem(
-            title: appState.islandState.isExpanded ? "Ada'yı Daralt" : "Ada'yı Genişlet",
+            title: appState.islandState.isExpanded ? t("Ada'yı Daralt", "Collapse Island") : t("Ada'yı Genişlet", "Expand Island"),
             action: #selector(toggleExpandAction),
             keyEquivalent: ""
         )
@@ -64,7 +66,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(toggleExpand)
 
         let visibilityItem = NSMenuItem(
-            title: appState.settings.isIslandVisible ? "Ada'yı Gizle" : "Ada'yı Göster",
+            title: appState.settings.isIslandVisible ? t("Ada'yı Gizle", "Hide Island") : t("Ada'yı Göster", "Show Island"),
             action: #selector(toggleVisibilityAction),
             keyEquivalent: ""
         )
@@ -73,11 +75,11 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        // Compact Mode submenu
-        let compactMenuItem = NSMenuItem(title: "Gösterim Modu", action: nil, keyEquivalent: "")
+        // Display Mode submenu
+        let compactMenuItem = NSMenuItem(title: t("Gösterim Modu", "Display Mode"), action: nil, keyEquivalent: "")
         let compactSubmenu = NSMenu()
         for mode in CompactDisplayMode.allCases {
-            let item = NSMenuItem(title: mode.title, action: #selector(selectCompactMode(_:)), keyEquivalent: "")
+            let item = NSMenuItem(title: mode.title(in: lang), action: #selector(selectCompactMode(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = mode.rawValue
             item.state = appState.settings.compactMode == mode ? .on : .off
@@ -86,11 +88,11 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         compactMenuItem.submenu = compactSubmenu
         menu.addItem(compactMenuItem)
 
-        // List Flow Style submenu (Fade / Marquee / Top Mover)
-        let listStyleMenuItem = NSMenuItem(title: "Liste Akış Stili", action: nil, keyEquivalent: "")
+        // List Flow Style submenu
+        let listStyleMenuItem = NSMenuItem(title: t("Liste Akış Stili", "List Flow Style"), action: nil, keyEquivalent: "")
         let listStyleSubmenu = NSMenu()
         for style in ListTransitionStyle.allCases {
-            let item = NSMenuItem(title: style.title, action: #selector(selectListStyle(_:)), keyEquivalent: "")
+            let item = NSMenuItem(title: style.title(in: lang), action: #selector(selectListStyle(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = style.rawValue
             item.state = appState.settings.listTransitionStyle == style ? .on : .off
@@ -98,7 +100,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         }
         listStyleSubmenu.addItem(.separator())
         for dir in TopMoverDirection.allCases {
-            let item = NSMenuItem(title: "Top Mover: \(dir.title)", action: #selector(selectTopMoverDirection(_:)), keyEquivalent: "")
+            let item = NSMenuItem(title: "Top Mover: \(dir.title(in: lang))", action: #selector(selectTopMoverDirection(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = dir.rawValue
             item.state = appState.settings.topMoverDirection == dir ? .on : .off
@@ -108,10 +110,10 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(listStyleMenuItem)
 
         // Style submenu
-        let styleMenuItem = NSMenuItem(title: "Görünüm Stili", action: nil, keyEquivalent: "")
+        let styleMenuItem = NSMenuItem(title: t("Görünüm Stili", "Appearance Style"), action: nil, keyEquivalent: "")
         let styleSubmenu = NSMenu()
         for style in IslandDisplayStyle.allCases {
-            let item = NSMenuItem(title: style.title, action: #selector(selectDisplayStyle(_:)), keyEquivalent: "")
+            let item = NSMenuItem(title: style.title(in: lang), action: #selector(selectDisplayStyle(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = style.rawValue
             item.state = appState.settings.displayStyle == style ? .on : .off
@@ -121,13 +123,13 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(styleMenuItem)
 
         // Compact Width presets submenu
-        let widthMenuItem = NSMenuItem(title: "Çentik / Ada Uzunluğu", action: nil, keyEquivalent: "")
+        let widthMenuItem = NSMenuItem(title: t("Çentik / Ada Uzunluğu", "Notch / Island Width"), action: nil, keyEquivalent: "")
         let widthSubmenu = NSMenu()
         let widthPresets: [(String, Double)] = [
-            ("Dar (-20 pt)", -20),
-            ("Normal (+20 pt)", 20),
-            ("Geniş (+90 pt)", 90),
-            ("Ekstra Geniş (+170 pt)", 170)
+            (t("Dar (-20 pt)", "Narrow (-20 pt)"), -20),
+            (t("Normal (+20 pt)", "Normal (+20 pt)"), 20),
+            (t("Geniş (+90 pt)", "Wide (+90 pt)"), 90),
+            (t("Ekstra Geniş (+170 pt)", "Extra Wide (+170 pt)"), 170)
         ]
         for (title, val) in widthPresets {
             let item = NSMenuItem(title: title, action: #selector(selectCompactWidth(_:)), keyEquivalent: "")
@@ -140,9 +142,9 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(widthMenuItem)
 
         // Screen selector submenu
-        let screenMenuItem = NSMenuItem(title: "Ekran Seç", action: nil, keyEquivalent: "")
+        let screenMenuItem = NSMenuItem(title: t("Ekran Seç", "Select Display"), action: nil, keyEquivalent: "")
         let screenSubmenu = NSMenu()
-        let autoScreen = NSMenuItem(title: "Otomatik", action: #selector(selectScreen(_:)), keyEquivalent: "")
+        let autoScreen = NSMenuItem(title: t("Otomatik", "Automatic"), action: #selector(selectScreen(_:)), keyEquivalent: "")
         autoScreen.target = self
         autoScreen.representedObject = ""
         autoScreen.state = appState.settings.preferredScreenName == nil ? .on : .off
@@ -157,10 +159,23 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         screenMenuItem.submenu = screenSubmenu
         menu.addItem(screenMenuItem)
 
+        // Language submenu
+        let langMenuItem = NSMenuItem(title: t("Dil / Language", "Language / Dil"), action: nil, keyEquivalent: "")
+        let langSubmenu = NSMenu()
+        for option in AppLanguage.allCases {
+            let item = NSMenuItem(title: option.displayName(in: lang), action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = option.rawValue
+            item.state = appState.settings.language == option ? .on : .off
+            langSubmenu.addItem(item)
+        }
+        langMenuItem.submenu = langSubmenu
+        menu.addItem(langMenuItem)
+
         menu.addItem(.separator())
 
         let newsToggle = NSMenuItem(
-            title: "Önemli Haber Bildirimleri",
+            title: t("Önemli Haber Bildirimleri", "Breaking News Alerts"),
             action: #selector(toggleNewsNotificationsAction),
             keyEquivalent: ""
         )
@@ -168,7 +183,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         newsToggle.state = appState.settings.newsNotificationsEnabled ? .on : .off
         menu.addItem(newsToggle)
 
-        let newsSourcesMenu = NSMenuItem(title: "Haber Kaynakları", action: nil, keyEquivalent: "")
+        let newsSourcesMenu = NSMenuItem(title: t("Haber Kaynakları", "News Sources"), action: nil, keyEquivalent: "")
         let newsSourcesSubmenu = NSMenu()
         for source in NewsSource.allCases {
             let item = NSMenuItem(title: source.title, action: #selector(toggleNewsSource(_:)), keyEquivalent: "")
@@ -181,7 +196,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(newsSourcesMenu)
 
         let privacyItem = NSMenuItem(
-            title: "Gizlilik Modu (Tutarları Gizle)",
+            title: t("Gizlilik Modu (Tutarları Gizle)", "Privacy Mode (Hide Balances)"),
             action: #selector(togglePrivacyAction),
             keyEquivalent: ""
         )
@@ -192,7 +207,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let manageItem = NSMenuItem(
-            title: "Portföy & Ayarlar...",
+            title: t("Portföy & Ayarlar...", "Portfolio & Settings..."),
             action: #selector(openManagementAction),
             keyEquivalent: ","
         )
@@ -200,7 +215,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(manageItem)
 
         let refreshItem = NSMenuItem(
-            title: "Verileri Şimdi Yenile",
+            title: t("Verileri Şimdi Yenile", "Refresh Data Now"),
             action: #selector(refreshAction),
             keyEquivalent: "r"
         )
@@ -210,7 +225,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "InvestIsland'dan Çık",
+            title: t("InvestIsland'dan Çık", "Quit InvestIsland"),
             action: #selector(quitAction),
             keyEquivalent: "q"
         )
@@ -274,6 +289,13 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func selectScreen(_ sender: NSMenuItem) {
         if let name = sender.representedObject as? String {
             appState.settings.preferredScreenName = name.isEmpty ? nil : name
+        }
+    }
+
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String,
+           let lang = AppLanguage(rawValue: raw) {
+            appState.settings.language = lang
         }
     }
 

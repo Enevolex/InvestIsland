@@ -8,10 +8,10 @@ public struct ManagementWindowView: View {
     public var body: some View {
         NavigationSplitView {
             List(ManagementSection.allCases, selection: $appState.managementSection) { section in
-                Label(section.title, systemImage: section.systemImage)
+                Label(section.title(in: appState.lang), systemImage: section.systemImage)
                     .tag(section)
             }
-            .navigationSplitViewColumnWidth(min: 175, ideal: 195, max: 220)
+            .navigationSplitViewColumnWidth(min: 185, ideal: 205, max: 230)
             .listStyle(.sidebar)
         } detail: {
             Group {
@@ -28,7 +28,7 @@ public struct ManagementWindowView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 760, minHeight: 520)
+        .frame(minWidth: 780, minHeight: 540)
     }
 }
 
@@ -46,24 +46,25 @@ private struct PortfolioManagementView: View {
     @State private var costText: String = ""
     @State private var notesText: String = ""
     @State private var editingId: UUID? = nil
-    @State private var showQuickPick = false
+
+    private var lang: ResolvedLanguage { appState.lang }
+    private func t(_ tr: String, _ en: String) -> String { lang.text(tr, en) }
 
     var body: some View {
         let summary = appState.portfolioSummary
 
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                // Header
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Portföy Yönetimi")
+                        Text(t("Portföy Yönetimi", "Portfolio Management"))
                             .font(.title2.bold())
-                        Text("Pozisyonlarını ekle, Dinamik Ada canlı değerini ve K/Z oranını otomatik hesaplasın.")
+                        Text(t("Pozisyonlarını ekle, Dinamik Ada canlı değerini ve K/Z oranını otomatik hesaplasın.", "Add your positions so Dynamic Island automatically tracks your live valuation and P&L."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Picker("Para Birimi", selection: $appState.settings.baseCurrency) {
+                    Picker(t("Para Birimi", "Currency"), selection: $appState.settings.baseCurrency) {
                         Text("₺ TRY").tag(AssetCurrency.try)
                         Text("$ USD").tag(AssetCurrency.usd)
                     }
@@ -71,35 +72,32 @@ private struct PortfolioManagementView: View {
                     .frame(width: 140)
                 }
 
-                // Summary KPI Row
                 HStack(spacing: 12) {
                     kpiCard(
-                        title: "Toplam Değer",
+                        title: t("Toplam Değer", "Total Value"),
                         value: MarketFormatting.formatPrice(summary.totalValue, currency: summary.baseCurrency),
-                        sub: "Maliyet: \(MarketFormatting.formatPrice(summary.totalCost, currency: summary.baseCurrency))",
+                        sub: "\(t("Maliyet", "Cost")): \(MarketFormatting.formatPrice(summary.totalCost, currency: summary.baseCurrency))",
                         accent: .primary
                     )
                     kpiCard(
-                        title: "Günlük K/Z",
+                        title: t("Günlük K/Z", "Daily P&L"),
                         value: MarketFormatting.formatSignedPrice(summary.dailyPnL, currency: summary.baseCurrency),
                         sub: MarketFormatting.formatPercent(summary.dailyPnLPercent),
                         accent: summary.isDailyPositive ? IslandPalette.positive : IslandPalette.negative
                     )
                     kpiCard(
-                        title: "Toplam K/Z",
+                        title: t("Toplam K/Z", "Total P&L"),
                         value: MarketFormatting.formatSignedPrice(summary.totalPnL, currency: summary.baseCurrency),
                         sub: MarketFormatting.formatPercent(summary.totalPnLPercent),
                         accent: summary.isTotalPositive ? IslandPalette.positive : IslandPalette.negative
                     )
                 }
 
-                // Add / Edit Position Form
-                GroupBox(editingId == nil ? "Yeni Pozisyon Ekle" : "Pozisyonu Düzenle") {
+                GroupBox(editingId == nil ? t("Yeni Pozisyon Ekle", "Add New Position") : t("Pozisyonu Düzenle", "Edit Position")) {
                     VStack(alignment: .leading, spacing: 12) {
-                        // Quick preset chips
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
-                                Text("Hızlı Seç:")
+                                Text(t("Hızlı Seç:", "Quick Pick:"))
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
                                 ForEach(PopularSymbols.starterWatchlist) { preset in
@@ -113,7 +111,7 @@ private struct PortfolioManagementView: View {
                         }
 
                         HStack(spacing: 10) {
-                            labeledField("Sembol (ör. THYAO.IS, AAPL, BTC-USD)") {
+                            labeledField(t("Sembol (ör. THYAO.IS, AAPL, BTC-USD)", "Symbol (e.g. AAPL, THYAO.IS, BTC-USD)")) {
                                 TextField("THYAO.IS", text: $symbolText)
                                     .textFieldStyle(.roundedBorder)
                                     .onChange(of: symbolText) { _, newValue in
@@ -132,23 +130,23 @@ private struct PortfolioManagementView: View {
                                     }
                             }
 
-                            labeledField("Görünen Ad") {
+                            labeledField(t("Görünen Ad", "Display Name")) {
                                 TextField("THYAO", text: $displaySymbolText)
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 110)
                             }
 
-                            labeledField("Piyasa") {
+                            labeledField(t("Piyasa", "Market")) {
                                 Picker("", selection: $selectedCategory) {
                                     ForEach(MarketCategory.allCases) { cat in
-                                        Text(cat.title).tag(cat)
+                                        Text(cat.title(in: lang)).tag(cat)
                                     }
                                 }
                                 .labelsHidden()
-                                .frame(width: 130)
+                                .frame(width: 135)
                             }
 
-                            labeledField("Birim") {
+                            labeledField(t("Birim", "Currency")) {
                                 Picker("", selection: $selectedCurrency) {
                                     ForEach(AssetCurrency.allCases) { cur in
                                         Text(cur.code).tag(cur)
@@ -160,31 +158,31 @@ private struct PortfolioManagementView: View {
                         }
 
                         HStack(spacing: 10) {
-                            labeledField("Adet / Miktar") {
-                                TextField("Örn. 100 veya 0.25", text: $quantityText)
+                            labeledField(t("Adet / Miktar", "Quantity")) {
+                                TextField(t("Örn. 100 veya 0.25", "e.g. 100 or 0.25"), text: $quantityText)
                                     .textFieldStyle(.roundedBorder)
                             }
 
-                            labeledField("Ortalama Maliyet (\(selectedCurrency.symbol))") {
-                                TextField("Örn. 285.50", text: $costText)
+                            labeledField("\(t("Ortalama Maliyet", "Average Cost")) (\(selectedCurrency.symbol))") {
+                                TextField(t("Örn. 285.50", "e.g. 210.50"), text: $costText)
                                     .textFieldStyle(.roundedBorder)
                             }
 
-                            labeledField("Not (Opsiyonel)") {
-                                TextField("Uzun vade", text: $notesText)
+                            labeledField(t("Not (Opsiyonel)", "Notes (Optional)")) {
+                                TextField(t("Uzun vade", "Long term"), text: $notesText)
                                     .textFieldStyle(.roundedBorder)
                             }
                         }
 
                         HStack {
-                            Button(editingId == nil ? "Portföye Ekle" : "Değişiklikleri Kaydet") {
+                            Button(editingId == nil ? t("Portföye Ekle", "Add to Portfolio") : t("Değişiklikleri Kaydet", "Save Changes")) {
                                 savePosition()
                             }
                             .buttonStyle(.borderedProminent)
                             .disabled(!canSave)
 
                             if editingId != nil {
-                                Button("İptal") {
+                                Button(t("İptal", "Cancel")) {
                                     resetForm()
                                 }
                                 .buttonStyle(.bordered)
@@ -193,7 +191,7 @@ private struct PortfolioManagementView: View {
                             Spacer()
 
                             if !appState.portfolio.isEmpty {
-                                Button("Tümünü Temizle", role: .destructive) {
+                                Button(t("Tümünü Temizle", "Clear All"), role: .destructive) {
                                     appState.clearPortfolio()
                                 }
                                 .buttonStyle(.bordered)
@@ -204,10 +202,9 @@ private struct PortfolioManagementView: View {
                     .padding(6)
                 }
 
-                // Positions Table
-                GroupBox("Mevcut Pozisyonlar (\(summary.positions.count))") {
+                GroupBox("\(t("Mevcut Pozisyonlar", "Current Positions")) (\(summary.positions.count))") {
                     if summary.positions.isEmpty {
-                        Text("Henüz pozisyon bulunmuyor. Yukarıdan yeni bir varlık ekleyebilirsin.")
+                        Text(t("Henüz pozisyon bulunmuyor. Yukarıdan yeni bir varlık ekleyebilirsin.", "No positions yet. Add your first holding above."))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 24)
@@ -219,13 +216,13 @@ private struct PortfolioManagementView: View {
                                         HStack(spacing: 6) {
                                             Text(val.position.displaySymbol)
                                                 .font(.headline)
-                                            Text(val.position.category.shortTitle)
+                                            Text(val.position.category.shortTitle(in: lang))
                                                 .font(.caption2.bold())
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(IslandPalette.categoryColor(val.position.category.rawValue).opacity(0.18), in: Capsule())
                                         }
-                                        Text("\(MarketFormatting.formatQuantity(val.position.quantity)) adet · Ort. \(MarketFormatting.formatPrice(val.position.averageCost, currency: val.position.currency)) · Güncel \(MarketFormatting.formatPrice(val.currentPrice, currency: val.position.currency))")
+                                        Text("\(MarketFormatting.formatQuantity(val.position.quantity)) · \(t("Ort.", "Avg")) \(MarketFormatting.formatPrice(val.position.averageCost, currency: val.position.currency)) · \(t("Güncel", "Now")) \(MarketFormatting.formatPrice(val.currentPrice, currency: val.position.currency))")
                                             .font(.caption)
                                             .monospacedDigit()
                                             .foregroundStyle(.secondary)
@@ -237,7 +234,7 @@ private struct PortfolioManagementView: View {
                                         Text(MarketFormatting.formatPrice(val.currentValueBase, currency: summary.baseCurrency))
                                             .font(.headline)
                                             .monospacedDigit()
-                                        Text("K/Z: \(MarketFormatting.formatSignedPrice(val.totalPnLBase, currency: summary.baseCurrency)) (\(MarketFormatting.formatPercent(val.totalPnLPercent)))")
+                                        Text("\(t("K/Z", "P&L")): \(MarketFormatting.formatSignedPrice(val.totalPnLBase, currency: summary.baseCurrency)) (\(MarketFormatting.formatPercent(val.totalPnLPercent)))")
                                             .font(.caption.bold())
                                             .monospacedDigit()
                                             .foregroundStyle(val.totalPnLBase >= 0 ? IslandPalette.positive : IslandPalette.negative)
@@ -381,12 +378,15 @@ private struct MarketsManagementView: View {
     @State private var selectedCategory: MarketCategory? = nil
     @State private var searchTask: Task<Void, Never>? = nil
 
+    private var lang: ResolvedLanguage { appState.lang }
+    private func t(_ tr: String, _ en: String) -> String { lang.text(tr, en) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Piyasalar & Takip Listesi")
+                Text(t("Piyasalar & Takip Listesi", "Markets & Watchlist"))
                     .font(.title2.bold())
-                Text("BIST (.IS), ABD hisseleri, Kripto paralar, Döviz ve Emtia (Gram Altın dahil) ara ve takip listene ekle.")
+                Text(t("BIST (.IS), ABD hisseleri, Kripto paralar, Döviz ve Emtia (Gram Altın dahil) ara ve takip listene ekle.", "Search BIST (.IS), US equities, Crypto, FX & Commodities (including Gram Gold) and add them to your watchlist."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -395,7 +395,7 @@ private struct MarketsManagementView: View {
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
-                    TextField("Sembol veya şirket ara (ör. THYAO, NVDA, BTC, Altın)...", text: $searchQuery)
+                    TextField(t("Sembol veya şirket ara (ör. THYAO, NVDA, BTC, Altın)...", "Search symbol or company (e.g. AAPL, NVDA, BTC, THYAO)..."), text: $searchQuery)
                         .textFieldStyle(.plain)
                     if isSearching {
                         ProgressView().controlSize(.small)
@@ -412,13 +412,13 @@ private struct MarketsManagementView: View {
                 .padding(8)
                 .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
 
-                Picker("Kategori", selection: $selectedCategory) {
-                    Text("Tümü").tag(MarketCategory?.none)
+                Picker(t("Kategori", "Category"), selection: $selectedCategory) {
+                    Text(t("Tümü", "All")).tag(MarketCategory?.none)
                     ForEach(MarketCategory.allCases) { cat in
-                        Text(cat.title).tag(MarketCategory?.some(cat))
+                        Text(cat.title(in: lang)).tag(MarketCategory?.some(cat))
                     }
                 }
-                .frame(width: 150)
+                .frame(width: 160)
             }
             .onChange(of: searchQuery) { _, newValue in
                 searchTask?.cancel()
@@ -435,9 +435,8 @@ private struct MarketsManagementView: View {
             }
 
             HSplitView {
-                // Search Results
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(searchQuery.isEmpty ? "Popüler Varlıklar" : "Arama Sonuçları")
+                    Text(searchQuery.isEmpty ? t("Popüler Varlıklar", "Popular Assets") : t("Arama Sonuçları", "Search Results"))
                         .font(.headline)
                     List(filteredResults) { result in
                         let added = appState.isInWatchlist(result.symbol)
@@ -446,7 +445,7 @@ private struct MarketsManagementView: View {
                                 HStack(spacing: 6) {
                                     Text(result.displaySymbol)
                                         .font(.headline)
-                                    Text(result.category.shortTitle)
+                                    Text(result.category.shortTitle(in: lang))
                                         .font(.caption2.bold())
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 1.5)
@@ -458,7 +457,7 @@ private struct MarketsManagementView: View {
                                     .lineLimit(1)
                             }
                             Spacer()
-                            Button(added ? "Eklendi" : "Ekle") {
+                            Button(added ? t("Eklendi", "Added") : t("Ekle", "Add")) {
                                 if added {
                                     appState.removeFromWatchlist(symbol: result.symbol)
                                 } else {
@@ -474,9 +473,8 @@ private struct MarketsManagementView: View {
                     .listStyle(.inset)
                 }
 
-                // Current Watchlist
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Takip Listen (\(appState.watchlist.count))")
+                    Text("\(t("Takip Listen", "Your Watchlist")) (\(appState.watchlist.count))")
                         .font(.headline)
                     List(appState.watchlist) { item in
                         let pinned = appState.settings.pinnedSymbol == item.symbol
@@ -503,7 +501,7 @@ private struct MarketsManagementView: View {
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
-                            .help("Ada'ya Sabitle")
+                            .help(t("Ada'ya Sabitle", "Pin to Island"))
 
                             Button(role: .destructive) {
                                 appState.removeFromWatchlist(symbol: item.symbol)
@@ -537,38 +535,39 @@ private struct AlertsManagementView: View {
     @State private var thresholdText: String = ""
     @State private var noteText: String = ""
 
+    private var lang: ResolvedLanguage { appState.lang }
+    private func t(_ tr: String, _ en: String) -> String { lang.text(tr, en) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Fiyat & Sert Hareket Alarmları")
+                    Text(t("Fiyat & Sert Hareket Alarmları", "Price & Sharp-Move Alerts"))
                         .font(.title2.bold())
-                    Text("Alarm tetiklendiğinde Dinamik Ada otomatik genişleyerek canlı uyarı verir.")
+                    Text(t("Alarm tetiklendiğinde Dinamik Ada otomatik genişleyerek canlı uyarı verir.", "When triggered, Dynamic Island smoothly expands with a live alert banner."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
 
-                // Auto sharp move settings
-                GroupBox("Otomatik Sert Hareket Bildirimi") {
+                GroupBox(t("Otomatik Sert Hareket Bildirimi", "Automatic Sharp-Move Detection")) {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("Günlük sert hareket eşiği: \(appState.settings.autoMoveAlertPercent > 0 ? "±%\(String(format: "%.1f", appState.settings.autoMoveAlertPercent))" : "Kapalı")")
+                            Text("\(t("Günlük sert hareket eşiği", "Daily sharp-move threshold")): \(appState.settings.autoMoveAlertPercent > 0 ? "±\(String(format: "%.1f", appState.settings.autoMoveAlertPercent))%" : t("Kapalı", "Off"))")
                                 .font(.subheadline.bold())
                             Spacer()
                             Slider(value: $appState.settings.autoMoveAlertPercent, in: 0...10, step: 0.5)
                                 .frame(width: 220)
                         }
-                        Toggle("Alarm tetiklendiğinde uyarı sesi çal", isOn: $appState.settings.alertSoundEnabled)
+                        Toggle(t("Alarm tetiklendiğinde uyarı sesi çal", "Play sound when alert triggers"), isOn: $appState.settings.alertSoundEnabled)
                     }
                     .padding(6)
                 }
 
-                // New Alert Form
-                GroupBox("Yeni Özel Alarm Ekle") {
+                GroupBox(t("Yeni Özel Alarm Ekle", "Create Custom Price Alert")) {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Varlık").font(.caption).foregroundStyle(.secondary)
+                                Text(t("Varlık", "Asset")).font(.caption).foregroundStyle(.secondary)
                                 Picker("", selection: $selectedSymbol) {
                                     ForEach(appState.watchlist) { item in
                                         Text("\(item.displaySymbol) (\(item.name))").tag(item.symbol)
@@ -579,10 +578,10 @@ private struct AlertsManagementView: View {
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Koşul").font(.caption).foregroundStyle(.secondary)
+                                Text(t("Koşul", "Condition")).font(.caption).foregroundStyle(.secondary)
                                 Picker("", selection: $selectedCondition) {
                                     ForEach(AlertCondition.allCases) { cond in
-                                        Text(cond.title).tag(cond)
+                                        Text(cond.title(in: lang)).tag(cond)
                                     }
                                 }
                                 .labelsHidden()
@@ -590,19 +589,19 @@ private struct AlertsManagementView: View {
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(selectedCondition.isPercentage ? "Eşik (%)" : "Hedef Fiyat")
+                                Text(selectedCondition.isPercentage ? t("Eşik (%)", "Threshold (%)") : t("Hedef Fiyat", "Target Price"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                TextField(selectedCondition.isPercentage ? "Örn. 3.5" : "Örn. 325.00", text: $thresholdText)
+                                TextField(selectedCondition.isPercentage ? "3.5" : "325.00", text: $thresholdText)
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 110)
                             }
                         }
 
                         HStack {
-                            TextField("Özel bildirim notu (opsiyonel)", text: $noteText)
+                            TextField(t("Özel bildirim notu (opsiyonel)", "Custom alert note (optional)"), text: $noteText)
                                 .textFieldStyle(.roundedBorder)
-                            Button("Alarm Ekle") {
+                            Button(t("Alarm Ekle", "Add Alert")) {
                                 addAlert()
                             }
                             .buttonStyle(.borderedProminent)
@@ -612,10 +611,9 @@ private struct AlertsManagementView: View {
                     .padding(6)
                 }
 
-                // Active Alerts List
-                GroupBox("Kayıtlı Alarmlar (\(appState.alerts.count))") {
+                GroupBox("\(t("Kayıtlı Alarmlar", "Saved Alerts")) (\(appState.alerts.count))") {
                     if appState.alerts.isEmpty {
-                        Text("Henüz kayıtlı özel alarm yok.")
+                        Text(t("Henüz kayıtlı özel alarm yok.", "No custom alerts saved yet."))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 20)
@@ -630,9 +628,9 @@ private struct AlertsManagementView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(alert.displaySymbol).font(.headline)
                                         let target = alert.condition.isPercentage
-                                            ? "%\(String(format: "%.1f", alert.threshold))"
+                                            ? "\(String(format: "%.1f", alert.threshold))%"
                                             : MarketFormatting.formatPrice(alert.threshold, currency: appState.displayName(for: alert.symbol).currency)
-                                        Text("\(alert.condition.title) · \(target)")
+                                        Text("\(alert.condition.title(in: lang)) · \(target)")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
@@ -685,13 +683,16 @@ private struct AlertsManagementView: View {
     }
 }
 
-// MARK: - 4. Dynamic Island Settings
+// MARK: - 4. Dynamic Island & News & API Settings
 
 private struct IslandSettingsView: View {
     @ObservedObject var appState: AppState
     @State private var apiTestMessage: String? = nil
     @State private var apiTestSuccess: Bool = false
     @State private var isTestingAPI: Bool = false
+
+    private var lang: ResolvedLanguage { appState.lang }
+    private func t(_ tr: String, _ en: String) -> String { lang.text(tr, en) }
 
     var body: some View {
         Form {
@@ -701,20 +702,26 @@ private struct IslandSettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("InvestIsland")
                             .font(.headline)
-                        Text("Dinamik Ada Borsa, Kripto, Döviz & Portföy Takibi")
+                        Text(t("Dinamik Ada Borsa, Kripto, Döviz & Portföy Takibi", "Dynamic Island Stock, Crypto, FX & Portfolio Tracker"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Kurulum Sihirbazını Aç") {
+                    Button(t("Kurulum Sihirbazını Aç", "Open Setup Wizard")) {
                         appState.openOnboarding()
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                 }
+
+                Picker(t("Dil / Language", "Language / Dil"), selection: $appState.settings.language) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.displayName(in: lang)).tag(option)
+                    }
+                }
             }
 
-            Section("Piyasa Verisi & Gecikmesiz Canlı API") {
+            Section(t("Piyasa Verisi & Gecikmesiz Canlı API", "Market Data & Real-Time API")) {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: appState.isUsingDelayedData ? "clock.badge.exclamationmark.fill" : "bolt.shield.fill")
                         .font(.system(size: 15))
@@ -722,29 +729,29 @@ private struct IslandSettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(
                             appState.isUsingDelayedData
-                                ? "Ücretsiz Yahoo Finance verileri bazı borsalarda ~15 dk gecikmeli olabilir."
-                                : "Gerçek zamanlı API aktif: \(appState.settings.dataProvider.shortBadge)"
+                                ? t("Ücretsiz Yahoo Finance verileri bazı borsalarda ~15 dk gecikmeli olabilir.", "Free Yahoo Finance quotes may be delayed by ~15 minutes on some exchanges.")
+                                : "\(t("Gerçek zamanlı API aktif", "Real-time API active")): \(appState.settings.dataProvider.shortBadge(in: lang))"
                         )
                         .font(.subheadline.bold())
-                        Text(appState.settings.dataProvider.helpDescription)
+                        Text(appState.settings.dataProvider.helpDescription(in: lang))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
 
-                Picker("Veri Sağlayıcı", selection: $appState.settings.dataProvider) {
+                Picker(t("Veri Sağlayıcı", "Data Provider"), selection: $appState.settings.dataProvider) {
                     ForEach(MarketDataProvider.allCases) { provider in
-                        Text(provider.title).tag(provider)
+                        Text(provider.title(in: lang)).tag(provider)
                     }
                 }
 
                 if appState.settings.dataProvider.requiresAPIKey {
                     HStack(spacing: 8) {
-                        SecureField("API Anahtarı (API Key)", text: $appState.settings.apiKey)
+                        SecureField(t("API Anahtarı (API Key)", "API Key"), text: $appState.settings.apiKey)
                             .textFieldStyle(.roundedBorder)
 
-                        Button(isTestingAPI ? "Test Ediliyor..." : "Bağlantıyı Test Et") {
+                        Button(isTestingAPI ? t("Doğrulanıyor...", "Verifying...") : t("Bağlantıyı Doğrula", "Verify Connection")) {
                             isTestingAPI = true
                             apiTestMessage = nil
                             Task {
@@ -756,7 +763,7 @@ private struct IslandSettingsView: View {
                         }
                         .disabled(isTestingAPI || appState.settings.apiKey.trimmingCharacters(in: .whitespaces).isEmpty)
 
-                        Button("API Key Al") {
+                        Button(t("API Key Al", "Get API Key")) {
                             if let url = URL(string: appState.settings.dataProvider.apiSignupURL) {
                                 NSWorkspace.shared.open(url)
                             }
@@ -771,36 +778,36 @@ private struct IslandSettingsView: View {
                     }
                 }
 
-                Picker("Ana Portföy Para Birimi", selection: $appState.settings.baseCurrency) {
-                    Text("Türk Lirası (₺ TRY)").tag(AssetCurrency.try)
-                    Text("ABD Doları ($ USD)").tag(AssetCurrency.usd)
+                Picker(t("Ana Portföy Para Birimi", "Portfolio Base Currency"), selection: $appState.settings.baseCurrency) {
+                    Text(t("Türk Lirası (₺ TRY)", "Turkish Lira (₺ TRY)")).tag(AssetCurrency.try)
+                    Text(t("ABD Doları ($ USD)", "US Dollar ($ USD)")).tag(AssetCurrency.usd)
                 }
 
-                Picker("Canlı Veri Yenileme Sıklığı", selection: $appState.settings.refreshIntervalSeconds) {
-                    Text("15 saniye").tag(15)
-                    Text("30 saniye").tag(30)
-                    Text("60 saniye").tag(60)
-                    Text("120 saniye").tag(120)
+                Picker(t("Canlı Veri Yenileme Sıklığı", "Refresh Interval"), selection: $appState.settings.refreshIntervalSeconds) {
+                    Text(t("15 saniye", "15 seconds")).tag(15)
+                    Text(t("30 saniye", "30 seconds")).tag(30)
+                    Text(t("60 saniye", "60 seconds")).tag(60)
+                    Text(t("120 saniye", "120 seconds")).tag(120)
                 }
 
-                Button("Verileri Şimdi Yenile") {
+                Button(t("Verileri Şimdi Yenile", "Refresh Data Now")) {
                     Task { await appState.refreshMarketData() }
                 }
             }
 
-            Section("Haber Kaynakları & Bildirimler") {
-                Toggle("Önemli piyasa haberleri Dinamik Ada'da bildirilsin", isOn: $appState.settings.newsNotificationsEnabled)
+            Section(t("Haber Kaynakları & Bildirimler", "News Sources & Notifications")) {
+                Toggle(t("Önemli piyasa haberleri Dinamik Ada'da bildirilsin", "Show breaking market news in Dynamic Island"), isOn: $appState.settings.newsNotificationsEnabled)
 
                 if appState.settings.newsNotificationsEnabled {
-                    Picker("Haber Kapsamı", selection: $appState.settings.newsScope) {
+                    Picker(t("Haber Kapsamı", "News Scope"), selection: $appState.settings.newsScope) {
                         ForEach(NewsScope.allCases) { scope in
-                            Text(scope.title).tag(scope)
+                            Text(scope.title(in: lang)).tag(scope)
                         }
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Aktif Haber Kaynakları:")
+                    Text(t("Aktif Haber Kaynakları:", "Enabled News Sources:"))
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
                     ForEach(NewsSource.allCases) { source in
@@ -810,29 +817,29 @@ private struct IslandSettingsView: View {
                         )) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(source.title).font(.subheadline)
-                                Text(source.subtitle).font(.caption).foregroundStyle(.secondary)
+                                Text(source.subtitle(in: lang)).font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
                 }
                 .padding(.vertical, 2)
 
-                Button("Haberleri Yenile") {
+                Button(t("Haberleri Yenile", "Refresh News")) {
                     Task { await appState.refreshNews(notifyNewImportant: false) }
                 }
             }
 
-            Section("Dinamik Ada Görünümü & Modlar") {
-                Toggle("Dinamik Ada'yı Göster", isOn: $appState.settings.isIslandVisible)
+            Section(t("Dinamik Ada Görünümü & Modlar", "Dynamic Island Appearance & Modes")) {
+                Toggle(t("Dinamik Ada'yı Göster", "Show Dynamic Island"), isOn: $appState.settings.isIslandVisible)
 
-                Picker("Görünüm Stili", selection: $appState.settings.displayStyle) {
+                Picker(t("Görünüm Stili", "Display Style"), selection: $appState.settings.displayStyle) {
                     ForEach(IslandDisplayStyle.allCases) { style in
-                        Text(style.title).tag(style)
+                        Text(style.title(in: lang)).tag(style)
                     }
                 }
 
                 HStack {
-                    Text("Çentik / Ada Uzunluğu (\(appState.settings.compactWidthOffset >= 0 ? "+\(Int(appState.settings.compactWidthOffset))" : "\(Int(appState.settings.compactWidthOffset))") pt)")
+                    Text("\(t("Çentik / Ada Uzunluğu", "Notch / Island Width")) (\(appState.settings.compactWidthOffset >= 0 ? "+\(Int(appState.settings.compactWidthOffset))" : "\(Int(appState.settings.compactWidthOffset))") pt)")
                     Spacer()
                     Slider(
                         value: $appState.settings.compactWidthOffset,
@@ -840,63 +847,63 @@ private struct IslandSettingsView: View {
                         step: 10
                     )
                     .frame(width: 210)
-                    Button("Sıfırla") {
+                    Button(t("Sıfırla", "Reset")) {
                         appState.settings.compactWidthOffset = 20
                     }
                     .controlSize(.small)
                 }
 
-                Picker("Gösterim Modu", selection: $appState.settings.compactMode) {
+                Picker(t("Gösterim Modu", "Display Mode"), selection: $appState.settings.compactMode) {
                     ForEach(CompactDisplayMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.systemImage).tag(mode)
+                        Label(mode.title(in: lang), systemImage: mode.systemImage).tag(mode)
                     }
                 }
 
                 if appState.settings.compactMode.usesListFlow {
-                    Picker("Liste Akış Stili", selection: $appState.settings.listTransitionStyle) {
+                    Picker(t("Liste Akış Stili", "List Flow Style"), selection: $appState.settings.listTransitionStyle) {
                         ForEach(ListTransitionStyle.allCases) { style in
-                            Label(style.title, systemImage: style.systemImage).tag(style)
+                            Label(style.title(in: lang), systemImage: style.systemImage).tag(style)
                         }
                     }
 
                     if appState.settings.listTransitionStyle == .topMover {
-                        Picker("En Yüksek Değişim Kriteri", selection: $appState.settings.topMoverDirection) {
+                        Picker(t("En Yüksek Değişim Kriteri", "Top Mover Criteria"), selection: $appState.settings.topMoverDirection) {
                             ForEach(TopMoverDirection.allCases) { dir in
-                                Text(dir.title).tag(dir)
+                                Text(dir.title(in: lang)).tag(dir)
                             }
                         }
                     } else if appState.settings.listTransitionStyle == .fade {
-                        Picker("Fade Geçiş Süresi", selection: $appState.settings.tickerRotationSeconds) {
-                            Text("2 saniye").tag(2)
-                            Text("4 saniye").tag(4)
-                            Text("6 saniye").tag(6)
-                            Text("10 saniye").tag(10)
+                        Picker(t("Fade Geçiş Süresi", "Fade Interval"), selection: $appState.settings.tickerRotationSeconds) {
+                            Text(t("2 saniye", "2 seconds")).tag(2)
+                            Text(t("4 saniye", "4 seconds")).tag(4)
+                            Text(t("6 saniye", "6 seconds")).tag(6)
+                            Text(t("10 saniye", "10 seconds")).tag(10)
                         }
                     } else if appState.settings.listTransitionStyle == .marquee {
-                        Picker("Kayan Ekran (Marquee) Hızı", selection: $appState.settings.marqueeSpeed) {
-                            Text("Yavaş").tag(24.0)
-                            Text("Orta").tag(36.0)
-                            Text("Hızlı").tag(54.0)
+                        Picker(t("Kayan Ekran (Marquee) Hızı", "Marquee Scroll Speed"), selection: $appState.settings.marqueeSpeed) {
+                            Text(t("Yavaş", "Slow")).tag(24.0)
+                            Text(t("Orta", "Medium")).tag(36.0)
+                            Text(t("Hızlı", "Fast")).tag(54.0)
                         }
                     }
                 }
 
-                Picker("Hedef Ekran", selection: $appState.settings.preferredScreenName) {
-                    Text("Otomatik (Çentikli / Ana Ekran)").tag(String?.none)
+                Picker(t("Hedef Ekran", "Target Display"), selection: $appState.settings.preferredScreenName) {
+                    Text(t("Otomatik (Çentikli / Ana Ekran)", "Automatic (Notch / Primary)")).tag(String?.none)
                     ForEach(NSScreen.screens, id: \.localizedName) { screen in
                         Text(screen.localizedName).tag(String?.some(screen.localizedName))
                     }
                 }
 
-                Toggle("Gizlilik Modu (Tutarları Gizle)", isOn: $appState.settings.privacyMode)
+                Toggle(t("Gizlilik Modu (Tutarları Gizle)", "Privacy Mode (Hide Balances)"), isOn: $appState.settings.privacyMode)
             }
 
-            Section("Etkileşim & Animasyon") {
-                Toggle("İmleç üzerine gelince otomatik genişlet (Hover)", isOn: $appState.settings.hoverToExpand)
+            Section(t("Etkileşim & Animasyon", "Interaction & Animation")) {
+                Toggle(t("İmleç üzerine gelince otomatik genişlet (Hover)", "Expand automatically on hover"), isOn: $appState.settings.hoverToExpand)
 
                 if appState.settings.hoverToExpand {
                     HStack {
-                        Text("Hover açılma gecikmesi: \(appState.settings.hoverDelayMs) ms")
+                        Text("\(t("Hover açılma gecikmesi", "Hover open delay")): \(appState.settings.hoverDelayMs) ms")
                         Spacer()
                         Slider(
                             value: Binding(
